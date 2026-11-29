@@ -132,6 +132,9 @@ if (HOUR >= 18) {
   }
 }
 
+// il primo giro è fatto: dalla prossima volta gli avvisi partono davvero
+if (firstRun && !DRY) await db.collection('notify_log').doc('_inizio').set({ at: Date.now() })
+
 // ---------- pulizia
 for (const t of badTokens) await db.collection('tokens').doc(t).delete()
 if (badTokens.size) console.log(`Tolti ${badTokens.size} telefoni non più iscritti`)
