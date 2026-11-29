@@ -73,7 +73,7 @@ function SignIn() {
           <button className="btn big ghost" onClick={() => setMode('email')} disabled={busy}>
             <Mail /> Entra con l'email
           </button>
-          <p className="muted small">La prima volta il direttivo deve approvare il tuo ingresso.</p>
+          <p className="muted small">Entra con l'account che preferisci: al primo accesso ti chiederò il nome.</p>
         </div>
       )}
       {mode === 'email' && (
