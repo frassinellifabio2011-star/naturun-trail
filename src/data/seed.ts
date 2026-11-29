@@ -100,6 +100,32 @@ export function seed(): Db {
     'races/r6/entries': entries([['a1', { distance: '21,1 km', registered: true, paid: true, result: '1:52:30' }], ['a2', { distance: '21,1 km', registered: true, paid: true, result: '1:38:05' }], ['a4', { distance: '10 km', registered: true, paid: true, result: '44:12' }], ['dir', { distance: '10 km', registered: true, paid: true, result: '49:40' }]]),
     'races/r7/entries': entries([['a1', { distance: '10 km', result: '51:20' }], ['a2', { distance: '10 km', result: '41:58' }], ['a3', { distance: '10 km', result: '55:03' }], ['a4', { distance: '10 km', result: '45:30' }]]),
     ...pastAttendance(),
+    news: {
+      n1: { id: 'n1', title: 'Cena sociale venerdì 19', text: 'Ci troviamo alle 20:30 in pizzeria vicino al campo scuola. Segnatevi nel sondaggio qui sotto entro mercoledì!', by: 'dir', pinned: true, at: now - 5 * 3600e3 },
+      n2: { id: 'n2', title: 'Nuove magliette', text: 'Sono arrivate le maglie tecniche: si ritirano agli allenamenti del martedì.', by: 'dir', at: now - 4 * 86400e3 },
+    },
+    polls: {
+      p1: { id: 'p1', question: 'Vieni alla cena sociale?', options: ['Sì', 'No', 'Forse'], by: 'dir', at: now - 5 * 3600e3, closesAt: d(4) },
+      p2: { id: 'p2', question: 'Che taglia di maglietta?', options: ['S', 'M', 'L', 'XL'], by: 'dir', at: now - 6 * 86400e3 },
+    },
+    'polls/p1/votes': Object.fromEntries([['a1', [0]], ['a2', [0]], ['a3', [2]], ['a6', [0]], ['a8', [1]]].map(([id, choices]) => [id, { id, choices, at: now }])),
+    'polls/p2/votes': Object.fromEntries([['a1', [0]], ['a2', [1]], ['a4', [2]], ['a5', [1]]].map(([id, choices]) => [id, { id, choices, at: now }])),
+    plans: {
+      pl1: {
+        id: 'pl1',
+        title: 'Verso la mezza maratona',
+        goal: 'Per chi corre già 40 minuti di fila, 3 uscite a settimana',
+        by: 'dir',
+        at: now,
+        weeks: [
+          { title: 'Settimana 1', items: ["40' corsa lenta", "6 × 1' veloce, 2' piano", "60' lungo lento"] },
+          { title: 'Settimana 2', items: ["45' corsa lenta", "5 × 3' a ritmo gara", "70' lungo lento"] },
+          { title: 'Settimana 3', items: ["45' corsa lenta con allunghi", "3 × 8' a ritmo gara", "80' lungo lento"] },
+        ],
+      },
+    },
+    'plans/pl1/progress': { a1: { id: 'a1', done: ['0-0', '0-1', '0-2', '1-0'], at: now } },
+    'races/r2/rides': { a3: { id: 'a3', kind: 'offro', seats: 3, from: 'Ferrara centro', at: now }, a7: { id: 'a7', kind: 'cerco', at: now } },
     'races/r2/comments': { k1: { id: 'k1', by: 'a3', text: 'Qualcuno parte da Ferrara? Ho 3 posti in macchina', at: now - 3600e3 } },
     templates,
     sessions,

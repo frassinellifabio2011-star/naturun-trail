@@ -7,6 +7,8 @@ import { useSessions } from '../lib/sessions'
 import { useMe } from '../lib/session'
 import { certState } from './Athletes'
 import { PushInvite } from '../components/PushSettings'
+import { LatestNews, MonthChallenge, newsSeenAt } from './Club'
+import type { News } from '../data/types'
 
 /** "Oggi": prossimo allenamento, gare in arrivo e cose da fare */
 export function Home() {
@@ -40,6 +42,7 @@ export function Home() {
       )}
       {isBoard && <BoardAlerts proposals={proposals.length} />}
       <PushInvite />
+      <FreshNews />
 
       {next && (
         <Link to="/allenamenti" className="next-session">
@@ -54,6 +57,8 @@ export function Home() {
           <ChevronRight className="go" />
         </Link>
       )}
+
+      <MonthChallenge compact />
 
       <Link to="/statistiche" className="stats-link">
         <BarChart3 />
@@ -127,5 +132,20 @@ function BoardAlerts({ proposals }: { proposals: number }) {
         </Link>
       )}
     </div>
+  )
+}
+
+/** L'ultimo avviso, finché non apri il Club */
+function FreshNews() {
+  const news = useCol<News>('news')
+  if (!news.some((n) => n.at > newsSeenAt())) return null
+  return (
+    <section className="fresh-news">
+      <div className="section-head">
+        <h2>Nuovo avviso</h2>
+        <Link to="/club">Tutti</Link>
+      </div>
+      <LatestNews />
+    </section>
   )
 }

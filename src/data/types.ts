@@ -129,3 +129,54 @@ export interface AppUser {
   role?: Role // copia del ruolo, letta dalle regole di sicurezza
   at: number
 }
+
+/** Avviso del direttivo (news/{id}) */
+export interface News {
+  id: string
+  title: string
+  text: string
+  by: string // Member.id
+  pinned?: boolean
+  at: number
+}
+
+/** Sondaggio (polls/{id}); i voti in polls/{id}/votes/{memberId} */
+export interface Poll {
+  id: string
+  question: string
+  options: string[]
+  multi?: boolean // più risposte possibili
+  closesAt?: string // AAAA-MM-GG
+  by: string
+  at: number
+}
+export interface Vote {
+  id: string // = Member.id
+  choices: number[]
+  at: number
+}
+
+/** Passaggi in auto per una gara o un'uscita (races|sessions/{id}/rides/{memberId}) */
+export interface Ride {
+  id: string // = Member.id
+  kind: 'offro' | 'cerco'
+  seats?: number // posti liberi, se offre
+  from?: string // da dove parte
+  note?: string
+  at: number
+}
+
+/** Programma di allenamento (plans/{id}); i progressi in plans/{id}/progress/{memberId} */
+export interface Plan {
+  id: string
+  title: string
+  goal?: string
+  weeks: { title: string; items: string[] }[]
+  by: string
+  at: number
+}
+export interface PlanProgress {
+  id: string // = Member.id
+  done: string[] // "settimana-seduta", es. "0-2"
+  at: number
+}

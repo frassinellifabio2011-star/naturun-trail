@@ -8,6 +8,7 @@ const LABELS: Record<keyof PushPrefs, [string, string]> = {
   gare: ['Gare', 'Nuove gare proposte e iscrizioni aperte'],
   scadenze: ['Scadenze', 'Iscrizioni in chiusura, certificato medico'],
   allenamenti: ['Allenamenti', 'Promemoria alle 18 del giorno prima'],
+  avvisi: ['Avvisi', 'Comunicazioni e sondaggi del direttivo, sfida del mese'],
 }
 
 function useEnable() {
@@ -67,7 +68,7 @@ export function PushSettings() {
             <span className="toggles">
               {(Object.keys(LABELS) as (keyof PushPrefs)[]).map((k) => (
                 <label key={k} className="toggle">
-                  <input type="checkbox" checked={prefs[k]} onChange={() => setPushPrefs({ ...prefs, [k]: !prefs[k] })} />
+                  <input type="checkbox" checked={prefs[k] !== false} onChange={() => setPushPrefs({ ...prefs, [k]: prefs[k] === false })} />
                   <span>
                     <b>{LABELS[k][0]}</b>
                     <small>{LABELS[k][1]}</small>

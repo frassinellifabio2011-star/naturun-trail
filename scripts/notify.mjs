@@ -41,8 +41,8 @@ const nice = (iso) => `${WD[weekday(iso)]} ${Number(iso.slice(8))} ${MO[Number(i
 
 // ---------- dati
 const all = async (path) => (await db.collection(path).get()).docs.map((d) => ({ ...d.data(), id: d.id }))
-const [users, members, priv, tokens, races, templates, sessions, logDocs] = await Promise.all(
-  ['users', 'members', 'members_private', 'tokens', 'races', 'templates', 'sessions', 'notify_log'].map(all),
+const [users, members, priv, tokens, races, templates, sessions, logDocs, news, polls] = await Promise.all(
+  ['users', 'members', 'members_private', 'tokens', 'races', 'templates', 'sessions', 'notify_log', 'news', 'polls'].map(all),
 )
 const sent = new Set(logDocs.map((d) => d.id))
 const firstRun = logDocs.length === 0 // la prima volta si segna tutto come già mandato, senza disturbare
@@ -113,6 +113,40 @@ if (HOUR >= 10)
     const missing = new Set(entries.filter((e) => !e.result).map((e) => e.id))
     if (missing.size) await notify(`result-${r.id}`, missing, 'gare', 'Com’è andata?', `Inserisci il tuo tempo della ${r.title}`, '#/gare')
   }
+
+// ---------- avvisi e sondaggi del direttivo (solo quelli degli ultimi 2 giorni)
+const recent = (t) => Date.now() - t < 2 * 86400e3
+for (const n of news) if (recent(n.at)) await notify(`news-${n.id}`, activeMembers, 'avvisi', n.title, n.text.slice(0, 160), '#/club')
+for (const p of polls) if (recent(p.at)) await notify(`poll-${p.id}`, activeMembers, 'avvisi', 'Nuovo sondaggio', p.question, '#/club')
+
+// ---------- quota sociale: il 1° di febbraio, marzo e aprile a chi non l'ha ancora pagata
+const YEAR = Number(TODAY.slice(0, 4))
+if (['02', '03', '04'].includes(TODAY.slice(5, 7)) && TODAY.slice(8) === '01' && HOUR >= 10) {
+  const due = new Set(priv.filter((p) => activeMembers.has(p.id) && (p.feeYear ?? 0) < YEAR).map((p) => p.id))
+  for (const id of due)
+    await notify(`fee-${id}-${YEAR}-${TODAY.slice(5, 7)}`, new Set([id]), 'scadenze', `Quota sociale ${YEAR}`, 'Risulta ancora da pagare: mettiti d’accordo con il direttivo', '#/profilo')
+}
+
+// ---------- sfida del mese: il primo giorno, il vincitore del mese appena finito
+if (TODAY.slice(8) === '01' && HOUR >= 10) {
+  const prev = addDays(TODAY, -1).slice(0, 7)
+  const byId = new Map(sessions.map((s) => [s.id, s]))
+  const att = (await db.collectionGroup('attendance').get()).docs.map((d) => ({ ...d.data(), id: d.id, parentId: d.ref.parent.parent?.id ?? '' }))
+  const count = new Map()
+  for (const a of att) {
+    if (!a.going) continue
+    const date = byId.get(a.parentId)?.date ?? a.parentId.match(/(\d{4}-\d{2}-\d{2})$/)?.[1]
+    if (!date?.startsWith(prev) || byId.get(a.parentId)?.cancelled) continue
+    count.set(a.id, (count.get(a.id) ?? 0) + 1)
+  }
+  const rank = [...count.entries()].sort((a, b) => b[1] - a[1])
+  if (rank.length) {
+    const top = rank[0][1]
+    const winners = rank.filter(([, n]) => n === top).map(([id]) => nameOf.get(id) ?? 'un atleta')
+    const monthName = MO[Number(prev.slice(5)) - 1]
+    await notify(`challenge-${prev}`, activeMembers, 'avvisi', `Sfida di ${monthName}`, `${winners.length > 1 ? 'Vincono' : 'Vince'} ${winners.join(' e ')} con ${top} presenze agli allenamenti. Complimenti!`, '#/club')
+  }
+}
 
 // ---------- certificati medici
 if (HOUR >= 9)

@@ -6,6 +6,7 @@ import { dayNum, longDate, month, relDays, today, weekday } from '../lib/dates'
 import { useSessions } from '../lib/sessions'
 import { useMe, useNames } from '../lib/session'
 import { Avatar, Comments, Empty, Fab, Field, Sheet } from '../components/ui'
+import { Rides, ShareRow, Weather } from '../components/EventExtras'
 
 const TYPES = ['lungo lento', 'collinare', 'trail', 'ripetute', 'altro'] as const
 
@@ -163,6 +164,12 @@ function SessionSheet({ s, open, onClose, onEdit }: { s?: Session; open: boolean
           </div>
         )}
         {x.cancelled && <p className="notice warn">Allenamento annullato.</p>}
+        {!x.cancelled && <Weather place={x.place} date={x.date} time={x.time} />}
+        {!x.cancelled && (
+          <ShareRow
+            ev={{ title: x.title, date: x.date, time: x.time, end: x.end, place: x.place, details: [x.distance, x.program].filter(Boolean).join(' · '), page: 'allenamenti' }}
+          />
+        )}
         {x.program && (
           <>
             <h3>Programma</h3>
@@ -222,6 +229,7 @@ function SessionSheet({ s, open, onClose, onEdit }: { s?: Session; open: boolean
             )}
           </div>
         )}
+        {x.kind === 'weekend' && !x.cancelled && <Rides path={`sessions/${x.id}/rides`} />}
         <h3>Commenti</h3>
         <Comments path={`sessions/${x.id}/comments`} />
       </div>

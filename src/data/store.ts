@@ -32,7 +32,7 @@ export const newId = () => Math.random().toString(36).slice(2, 10)
 
 // ---------------------------------------------------------------- prova (sul dispositivo)
 type Db = Record<string, Record<string, Doc>>
-const KEY = 'naturun-demo-v2'
+const KEY = 'naturun-demo-v3'
 let db: Db = isDemo ? loadDemo() : {}
 const demoListeners = new Set<() => void>()
 let version = 0
@@ -203,7 +203,12 @@ export async function updateDoc<T>(path: string, id: string, changes: Partial<T>
   await fsUpdate(doc(fdb, path, id), out)
 }
 
-const SUB = ['entries', 'comments', 'attendance']
+const SUB: Record<string, string[]> = {
+  races: ['entries', 'comments', 'rides'],
+  sessions: ['attendance', 'comments', 'rides'],
+  polls: ['votes'],
+  plans: ['progress'],
+}
 export async function deleteDoc(path: string, id: string) {
   if (isDemo) {
     if (!db[path]?.[id]) return
@@ -214,8 +219,7 @@ export async function deleteDoc(path: string, id: string) {
     return saveDemo()
   }
   // su Firebase le sottoraccolte (partecipanti, commenti, presenze) vanno tolte a mano
-  if (path === 'races' || path === 'sessions')
-    for (const sub of SUB) {
+  for (const sub of SUB[path] ?? []) {
       const snap = await fsGetDocs(collection(fdb, path, id, sub)).catch(() => undefined)
       for (const d of snap?.docs ?? []) await fsDelete(d.ref)
     }

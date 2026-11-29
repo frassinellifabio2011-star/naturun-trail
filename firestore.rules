@@ -84,6 +84,11 @@ service cloud.firestore {
         allow create: if active() && request.resource.data.by == myMember();
         allow delete: if board() || (active() && resource.data.by == myMember());
       }
+      // passaggi in auto: ognuno il proprio
+      match /rides/{memberId} {
+        allow read: if active();
+        allow write: if board() || (active() && memberId == myMember());
+      }
     }
 
     // Allenamenti fissi e sedute
@@ -103,6 +108,35 @@ service cloud.firestore {
         allow read: if active();
         allow create: if active() && request.resource.data.by == myMember();
         allow delete: if board() || (active() && resource.data.by == myMember());
+      }
+      // passaggi in auto: ognuno il proprio
+      match /rides/{memberId} {
+        allow read: if active();
+        allow write: if board() || (active() && memberId == myMember());
+      }
+    }
+
+    // Avvisi del direttivo
+    match /news/{id} {
+      allow read: if active();
+      allow write: if board();
+    }
+    // Sondaggi: li crea il direttivo, votano tutti (ognuno il proprio voto)
+    match /polls/{id} {
+      allow read: if active();
+      allow write: if board();
+      match /votes/{memberId} {
+        allow read: if active();
+        allow write: if board() || (active() && memberId == myMember());
+      }
+    }
+    // Programmi di allenamento: li scrive il direttivo, ognuno segna le proprie sedute
+    match /plans/{id} {
+      allow read: if active();
+      allow write: if board();
+      match /progress/{memberId} {
+        allow read: if active();
+        allow write: if board() || (active() && memberId == myMember());
       }
     }
 

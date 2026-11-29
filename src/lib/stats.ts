@@ -86,3 +86,17 @@ export function attended(att: (Attendance & { parentId: string })[], sessions: S
     return inPeriod(date, period)
   })
 }
+
+/** Sfida del mese: presenze agli allenamenti già fatti nel mese (AAAA-MM) */
+export function monthChallenge(att: (Attendance & { parentId: string })[], sessions: Session[], month: string) {
+  const saved = new Map(sessions.map((s) => [s.id, s]))
+  const count = new Map<string, number>()
+  for (const a of att) {
+    if (!a.going) continue
+    const date = saved.get(a.parentId)?.date ?? a.parentId.match(/(\d{4}-\d{2}-\d{2})$/)?.[1]
+    if (!date || !date.startsWith(month) || date >= today() || saved.get(a.parentId)?.cancelled) continue
+    count.set(a.id, (count.get(a.id) ?? 0) + 1)
+  }
+  return [...count.entries()].sort((a, b) => b[1] - a[1])
+}
+export const MONTHS = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']

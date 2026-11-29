@@ -5,6 +5,8 @@ import { RACE_COLUMNS, type Entry, type Race, type RaceStatus } from '../data/ty
 import { dayNum, daysFrom, longDate, month, relDays, today, weekday } from '../lib/dates'
 import { useMe, useNames } from '../lib/session'
 import { Avatar, Comments, Fab, Field, Sheet } from '../components/ui'
+import { Rides, ShareRow, Weather } from '../components/EventExtras'
+import { RaceAdmin } from '../components/RaceAdmin'
 
 export function Races() {
   const races = useCol<Race>('races')
@@ -164,6 +166,10 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
         )}
         {r.status === 'proposta' && <p className="notice">Proposta da {name(r.proposedBy)}: il direttivo deve ancora approvarla. Intanto puoi dire se ti interessa.</p>}
         {r.notes && <p className="notes">{r.notes}</p>}
+        {r.status !== 'conclusa' && <Weather place={r.place} date={r.date} time={r.time} />}
+        <ShareRow
+          ev={{ title: r.title, date: r.date, time: r.time, place: r.place, details: [r.distances.join(' · '), r.fee && `quota ${r.fee}`, r.closesAt && `iscrizioni entro ${longDate(r.closesAt)}`].filter(Boolean).join(' · '), page: 'gare' }}
+        />
         {r.url && (
           <a className="btn ghost" href={r.url} target="_blank" rel="noreferrer">
             <ExternalLink /> Sito della gara
@@ -244,6 +250,9 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
             <Trophy /> Ognuno inserisce il proprio tempo; con "tempo" puoi correggerlo o inserirlo per chi non usa l'app.
           </p>
         )}
+
+        {r.status !== 'conclusa' && !past && <Rides path={`races/${r.id}/rides`} />}
+        {isBoard && r.status !== 'proposta' && entries.length > 0 && <RaceAdmin race={r} entries={entries} />}
 
         {/* azioni del direttivo */}
         {isBoard && (
