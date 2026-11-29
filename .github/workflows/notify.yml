@@ -1,0 +1,31 @@
+# Ogni ora controlla gare, scadenze e allenamenti e manda le notifiche ai telefoni iscritti.
+# Serve il segreto FIREBASE_SERVICE_ACCOUNT (Settings → Secrets and variables → Actions).
+name: Notifiche
+
+on:
+  schedule:
+    - cron: '17 * * * *' # ogni ora, al minuto 17
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Solo prova: mostra cosa manderebbe, senza mandare'
+        type: boolean
+        default: false
+
+concurrency:
+  group: notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix scripts --no-audit --no-fund
+      - run: node scripts/notify.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}

@@ -6,6 +6,7 @@ import { daysFrom, longDate, relDays, today } from '../lib/dates'
 import { useSessions } from '../lib/sessions'
 import { useMe } from '../lib/session'
 import { certState } from './Athletes'
+import { PushInvite } from '../components/PushSettings'
 
 /** "Oggi": prossimo allenamento, gare in arrivo e cose da fare */
 export function Home() {
@@ -38,6 +39,7 @@ export function Home() {
         </div>
       )}
       {isBoard && <BoardAlerts proposals={proposals.length} />}
+      <PushInvite />
 
       {next && (
         <Link to="/allenamenti" className="next-session">

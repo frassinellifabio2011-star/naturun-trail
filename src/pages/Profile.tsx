@@ -1,4 +1,6 @@
-import { Bell, LogOut, RotateCcw, Smartphone } from 'lucide-react'
+import { LogOut, RotateCcw, Smartphone } from 'lucide-react'
+import { PushSettings } from '../components/PushSettings'
+import { forgetPush } from '../lib/push'
 import { isDemo, resetDemo, setDemoMode, useDocument } from '../data/store'
 import { logout } from '../lib/auth'
 import type { MemberPrivate } from '../data/types'
@@ -7,8 +9,7 @@ import { Avatar } from '../components/ui'
 import { certState } from './Athletes'
 
 export function Profile() {
-  const { me } = useMe()
-  const { account } = useMe()
+  const { me, account } = useMe()
   const p = useDocument<MemberPrivate>('members_private', me?.id) ?? undefined
   if (!me) return null
   const cert = certState(p)
@@ -45,13 +46,7 @@ export function Profile() {
 
       <h2 className="sub">App</h2>
       <div className="settings">
-        <div className="setting">
-          <Bell />
-          <span>
-            <b>Notifiche</b>
-            <small>Nuove gare, scadenze e promemoria degli allenamenti: arrivano quando l'app sarà collegata al server della società.</small>
-          </span>
-        </div>
+        <PushSettings />
         <div className="setting">
           <Smartphone />
           <span>
@@ -65,7 +60,11 @@ export function Profile() {
         <div className="demo-box">
           <b>Account</b>
           <p>Sei entrato come {account?.email ?? me.name}.</p>
-          <button className="btn ghost" onClick={() => confirm('Uscire dall’app?') && logout()}>
+          <button className="btn ghost" onClick={async () => {
+              if (!confirm('Uscire dall’app?')) return
+              await forgetPush()
+              await logout()
+            }}>
             <LogOut /> Esci
           </button>
         </div>

@@ -105,6 +105,15 @@ service cloud.firestore {
       }
     }
 
+    // Telefoni iscritti alle notifiche: ognuno gestisce solo il proprio.
+    // Li legge il controllo automatico su GitHub (con la chiave dell'account di servizio).
+    match /tokens/{token} {
+      allow read, delete: if signedIn() && resource.data.uid == request.auth.uid;
+      allow create, update: if active() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.memberId == myMember();
+    }
+    // notify_log (registro delle notifiche mandate): nessun accesso dall'app
+
     // Bacheca del direttivo
     match /lists/{id} {
       allow read: if board();
