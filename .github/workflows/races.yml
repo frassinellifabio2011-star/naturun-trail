@@ -1,0 +1,32 @@
+# Ogni lunedì cerca le gare dei prossimi 6 mesi (Calendario Podisti.net e circuito UTMB)
+# e le aggiunge alle Proposte. Si può lanciare anche a mano da GitHub → Actions.
+name: Gare dal calendario
+
+on:
+  schedule:
+    - cron: '0 5 * * 1' # lunedì alle 6 (ora italiana d'inverno)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Solo prova: mostra cosa aggiungerebbe, senza scrivere'
+        type: boolean
+        default: false
+
+concurrency:
+  group: races
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix scripts --no-audit --no-fund
+      - run: node scripts/import-races.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}

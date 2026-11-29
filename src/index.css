@@ -2512,3 +2512,25 @@ fieldset.reg legend {
   background: var(--bg);
   min-width: 0;
 }
+.race-chips i.auto {
+  background: transparent;
+  border: 1px dashed var(--muted);
+  color: var(--muted);
+  font-weight: 600;
+}
+.column-sub {
+  margin: 10px 4px 2px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.column-sub small {
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 500;
+  color: var(--muted);
+}

@@ -54,7 +54,8 @@ export interface Race {
   closesAt?: string // chiusura iscrizioni (AAAA-MM-GG)
   notes?: string
   status: RaceStatus
-  proposedBy: string // Member.id
+  proposedBy: string // Member.id, oppure "calendario" se trovata in automatico
+  source?: 'podisti' | 'utmb' // gara trovata in automatico
   createdAt: number
 }
 

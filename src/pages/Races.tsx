@@ -60,9 +60,11 @@ export function Races() {
               </header>
               <div className="column-body">
                 {list.length === 0 && <p className="column-empty">Nessuna gara</p>}
-                {list.map((r) => (
-                  <RaceCard key={r.id} race={r} meId={me?.id} onOpen={() => setOpen(r.id)} />
-                ))}
+                {c.status === 'proposta' ? (
+                  <Proposals list={list} meId={me?.id} onOpen={setOpen} />
+                ) : (
+                  list.map((r) => <RaceCard key={r.id} race={r} meId={me?.id} onOpen={() => setOpen(r.id)} />)
+                )}
               </div>
             </section>
           )
@@ -100,6 +102,7 @@ function RaceCard({ race, meId, onOpen }: { race: Race; meId?: string; onOpen: (
             <i key={d}>{d}</i>
           ))}
           {race.kind === 'trail' && <i className="alt">trail</i>}
+          {race.source && race.status === 'proposta' && <i className="auto">{race.source === 'utmb' ? 'UTMB' : 'dal calendario'}</i>}
         </span>
         <span className="race-foot">
           <span className="faces">
@@ -456,5 +459,35 @@ function MyResult({ race, entry, memberId }: { race: Race; entry?: Entry; member
         <Check /> Salva il tempo
       </button>
     </div>
+  )
+}
+
+/** Proposte: prima quelle degli atleti, poi quelle trovate in automatico (le prossime 6 settimane) */
+function Proposals({ list, meId, onOpen }: { list: Race[]; meId?: string; onOpen: (id: string) => void }) {
+  const [all, setAll] = useState(false)
+  const people = list.filter((r) => !r.source)
+  const auto = list.filter((r) => r.source)
+  const soon = auto.filter((r) => daysFrom(r.date) <= 42)
+  const shown = all ? auto : soon
+  return (
+    <>
+      {people.map((r) => (
+        <RaceCard key={r.id} race={r} meId={meId} onOpen={() => onOpen(r.id)} />
+      ))}
+      {auto.length > 0 && (
+        <p className="column-sub">
+          Dal calendario gare · {auto.length}
+          <small>Approva quelle che interessano, elimina le altre: non torneranno.</small>
+        </p>
+      )}
+      {shown.map((r) => (
+        <RaceCard key={r.id} race={r} meId={meId} onOpen={() => onOpen(r.id)} />
+      ))}
+      {auto.length > shown.length && (
+        <button className="add-inline" onClick={() => setAll(true)}>
+          Mostra le altre {auto.length - shown.length} (oltre 6 settimane)
+        </button>
+      )}
+    </>
   )
 }

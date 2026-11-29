@@ -94,7 +94,8 @@ if (process.env.TEST === '1') {
 
 // ---------- gare
 for (const r of races) {
-  if (r.status === 'proposta' && r.date >= TODAY)
+  // le gare trovate in automatico non mandano un avviso ciascuna (vedi il riepilogo settimanale)
+  if (r.status === 'proposta' && r.date >= TODAY && !r.source)
     await notify(`prop-${r.id}`, board, 'gare', 'Nuova gara proposta', `${nameOf.get(r.proposedBy) ?? 'Un atleta'} propone ${r.title} (${nice(r.date)})`, '#/gare')
   if (r.status === 'aperta' && r.date >= TODAY) {
     await notify(`open-${r.id}`, activeMembers, 'gare', 'Iscrizioni aperte', `${r.title} · ${nice(r.date)} · ${r.place}`, '#/gare')
@@ -155,6 +156,13 @@ if (TODAY.slice(8) === '01' && HOUR >= 10) {
     const monthName = MO[Number(prev.slice(5)) - 1]
     await notify(`challenge-${prev}`, activeMembers, 'avvisi', `Sfida di ${monthName}`, `${winners.length > 1 ? 'Vincono' : 'Vince'} ${winners.join(' e ')} con ${top} presenze agli allenamenti. Complimenti!`, '#/club')
   }
+}
+
+// ---------- riepilogo settimanale delle gare trovate dal calendario (lunedì dalle 9)
+if (weekday(TODAY) === 1 && HOUR >= 9) {
+  const fresh = races.filter((r) => r.source && r.status === 'proposta' && Date.now() - (r.createdAt ?? 0) < 7 * 86400e3)
+  if (fresh.length)
+    await notify(`calendar-${TODAY}`, board, 'gare', 'Calendario gare', `${fresh.length} nuove gare tra le proposte: approva quelle che interessano`, '#/gare')
 }
 
 // ---------- certificati medici

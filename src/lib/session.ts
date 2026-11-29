@@ -65,5 +65,5 @@ export function useMe(): { me?: Member; isBoard: boolean; isCoach: boolean; memb
 export function useNames() {
   const members = useCol<Member>('members')
   const map = new Map(members.map((m) => [m.id, m.name]))
-  return (id: string) => map.get(id) ?? 'Ex atleta'
+  return (id: string) => map.get(id) ?? (id === 'calendario' ? 'Calendario gare' : 'Ex atleta')
 }
