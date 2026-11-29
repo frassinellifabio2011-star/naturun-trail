@@ -43,7 +43,9 @@ const norm = (s) =>
     .replace(/[^a-z0-9]+/g, ' ')
     .replace(/\b(\d+)\s*(a|o|°|esima|esimo)?\b/g, ' ')
     .trim()
-const keyOf = (url) => Buffer.from(url).toString('base64url').slice(-120)
+import { createHash } from 'node:crypto'
+// impronta univoca dell'indirizzo della gara (prima usavamo la coda del testo: due gare potevano coincidere)
+const keyOf = (url) => createHash('sha1').update(url).digest('hex')
 
 /** "10km - 21,097km - 42,195km" → [10, 21.097, 42.195] */
 function kms(text) {
@@ -136,7 +138,7 @@ function wanted(r) {
 }
 
 function toRace(r) {
-  const id = `cal-${keyOf(r.url).slice(-16)}`
+  const id = `cal-${keyOf(r.url).slice(0, 20)}`
   return {
     id,
     title: r.name.replace(/\s+/g, ' ').trim(),
