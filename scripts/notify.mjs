@@ -50,6 +50,7 @@ const activeMembers = new Set(users.filter((u) => u.status === 'attivo' && u.mem
 const board = new Set(users.filter((u) => u.status === 'attivo' && u.role === 'direttivo' && u.memberId).map((u) => u.memberId))
 const nameOf = new Map(members.map((m) => [m.id, m.name]))
 console.log(`Ora italiana ${TODAY} ${HOUR}:00 · ${activeMembers.size} membri attivi · ${tokens.length} telefoni iscritti${firstRun ? ' · primo giro' : ''}`)
+console.log(`Nel database: ${races.length} gare, ${news.length} avvisi, ${polls.length} sondaggi`)
 
 let count = 0
 const badTokens = new Set()
