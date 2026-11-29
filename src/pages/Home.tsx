@@ -1,4 +1,4 @@
-import { AlertTriangle, ChevronRight, Clock, Flag, MapPin } from 'lucide-react'
+import { AlertTriangle, BarChart3, ChevronRight, Clock, Flag, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCol, useDocument } from '../data/store'
 import type { Entry, Member, MemberPrivate, Race } from '../data/types'
@@ -54,6 +54,15 @@ export function Home() {
           <ChevronRight className="go" />
         </Link>
       )}
+
+      <Link to="/statistiche" className="stats-link">
+        <BarChart3 />
+        <span>
+          <b>Statistiche</b>
+          <small>Le tue gare, i record personali, la società</small>
+        </span>
+        <ChevronRight />
+      </Link>
 
       <section>
         <div className="section-head">

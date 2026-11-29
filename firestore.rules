@@ -105,6 +105,14 @@ service cloud.firestore {
       }
     }
 
+    // Statistiche: lettura di tutte le partecipazioni e presenze insieme (solo lettura)
+    match /{path=**}/entries/{memberId} {
+      allow read: if active();
+    }
+    match /{path=**}/attendance/{memberId} {
+      allow read: if active();
+    }
+
     // Telefoni iscritti alle notifiche: ognuno gestisce solo il proprio.
     // Li legge il controllo automatico su GitHub (con la chiave dell'account di servizio).
     match /tokens/{token} {

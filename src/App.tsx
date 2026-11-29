@@ -9,6 +9,7 @@ import { Login } from './pages/Login'
 import { Profile } from './pages/Profile'
 import { Races } from './pages/Races'
 import { Trainings } from './pages/Trainings'
+import { Stats } from './pages/Stats'
 
 export default function App() {
   return (
@@ -49,6 +50,7 @@ function Shell() {
           <Route path="/gare" element={<Races />} />
           <Route path="/allenamenti" element={<Trainings />} />
           <Route path="/profilo" element={<Profile />} />
+          <Route path="/statistiche" element={<Stats />} />
           {isBoard && <Route path="/bacheca" element={<Board />} />}
           {isBoard && <Route path="/atleti" element={<Athletes />} />}
           <Route path="*" element={<Navigate to="/" replace />} />

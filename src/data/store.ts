@@ -4,6 +4,7 @@
 import { useSyncExternalStore } from 'react'
 import {
   collection,
+  collectionGroup,
   deleteDoc as fsDelete,
   deleteField,
   doc,
@@ -31,7 +32,7 @@ export const newId = () => Math.random().toString(36).slice(2, 10)
 
 // ---------------------------------------------------------------- prova (sul dispositivo)
 type Db = Record<string, Record<string, Doc>>
-const KEY = 'naturun-demo-v1'
+const KEY = 'naturun-demo-v2'
 let db: Db = isDemo ? loadDemo() : {}
 const demoListeners = new Set<() => void>()
 let version = 0
@@ -142,6 +143,34 @@ export function useCol<T>(path: string | undefined): T[] {
 }
 
 /** Un documento "vivo". undefined = sto caricando, null = non esiste */
+const groupStart = (name: string) => (set: (d: unknown) => void) =>
+  onSnapshot(
+    collectionGroup(fdb, name),
+    (snap) => set(snap.docs.map((d) => ({ ...d.data(), id: d.id, parentId: d.ref.parent.parent?.id ?? '' }))),
+    (err) => {
+      console.warn('Lettura non permessa', name, err.code)
+      set(EMPTY)
+    },
+  )
+
+/**
+ * Tutti i documenti di un tipo di sottoraccolta, da ogni gara o seduta (es. tutte le
+ * presenze di tutti gli allenamenti). parentId = la gara/seduta a cui appartengono.
+ */
+export function useGroup<T>(name: string): (T & { parentId: string })[] {
+  return useSyncExternalStore(isDemo ? demoSubscribe : subscribeLive(`g:${name}`, groupStart(name)), () => {
+    if (!isDemo) return ((live.get(`g:${name}`)?.data as (T & { parentId: string })[]) ?? EMPTY) as (T & { parentId: string })[]
+    const k = `g:${name}`
+    const c = cache.get(k)
+    if (c && c.v === version) return c.data as (T & { parentId: string })[]
+    const data = Object.entries(db)
+      .filter(([p]) => p.endsWith(`/${name}`))
+      .flatMap(([p, docs]) => Object.values(docs).map((d) => ({ ...d, parentId: p.split('/')[1] })))
+    cache.set(k, { v: version, data })
+    return data as unknown as (T & { parentId: string })[]
+  })
+}
+
 export function useDocument<T>(path: string, id: string | undefined): T | undefined | null {
   return useSyncExternalStore(
     !id ? noop : isDemo ? demoSubscribe : subscribeLive(`d:${path}/${id}`, docStart(path, id)),

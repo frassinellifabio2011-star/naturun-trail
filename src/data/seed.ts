@@ -46,6 +46,8 @@ export function seed(): Db {
     race('r3', 'Francolino 2026', 9, 'Francolino (FE)', ['7 km', '14 km'], 'strada', 'aperta', { closesAt: d(2), fee: '8 €' }),
     race('r4', '50 di Romagna', 32, 'Faenza', ['50 km'], 'strada', 'chiusa', { fee: '40 €' }),
     race('r5', 'Ronda Ghibellina', -12, 'Castiglion Fiorentino', ['22 km', '45 km'], 'trail', 'conclusa'),
+    race('r6', 'Ravenna Half Marathon', -40, 'Ravenna', ['10 km', '21,1 km'], 'strada', 'conclusa'),
+    race('r7', 'Corri Ferrara', -70, 'Ferrara', ['10 km'], 'strada', 'conclusa'),
   ])
   const entries = (list: [string, object][]) => Object.fromEntries(list.map(([id, e]) => [id, { id, at: now, ...e }]))
 
@@ -73,6 +75,19 @@ export function seed(): Db {
     card('c4', 'l3', 'Foto di gruppo per il sito', 0, { label: 'comunicazione', done: true }),
   ])
 
+  // presenze agli allenamenti fissi delle ultime settimane
+  function pastAttendance() {
+    const out: Record<string, Record<string, { id: string } & Record<string, unknown>>> = {}
+    for (let i = 1; i <= 42; i++) {
+      const day = addDays(today, -i)
+      const tpl = day.getDay() === 2 ? 'mar' : day.getDay() === 4 ? 'gio' : undefined
+      if (!tpl) continue
+      const who = people.filter((_, k) => (k + i) % 3 !== 0).map(([id]) => id)
+      out[`sessions/${tpl}-${iso(day)}/attendance`] = Object.fromEntries(who.map((id) => [id, { id, going: true, at: now }]))
+    }
+    return out
+  }
+
   return {
     members,
     members_private: priv,
@@ -82,6 +97,9 @@ export function seed(): Db {
     'races/r3/entries': entries([['a1', { distance: '14 km' }], ['a6', { distance: '7 km' }]]),
     'races/r4/entries': entries([['a2', { registered: true, paid: true, bib: '412' }], ['a8', { registered: true, paid: false }]]),
     'races/r5/entries': entries([['a2', { distance: '22 km', registered: true, paid: true, result: '2:31:40' }], ['a9', { distance: '22 km', registered: true, paid: true, result: '2:58:02' }]]),
+    'races/r6/entries': entries([['a1', { distance: '21,1 km', registered: true, paid: true, result: '1:52:30' }], ['a2', { distance: '21,1 km', registered: true, paid: true, result: '1:38:05' }], ['a4', { distance: '10 km', registered: true, paid: true, result: '44:12' }], ['dir', { distance: '10 km', registered: true, paid: true, result: '49:40' }]]),
+    'races/r7/entries': entries([['a1', { distance: '10 km', result: '51:20' }], ['a2', { distance: '10 km', result: '41:58' }], ['a3', { distance: '10 km', result: '55:03' }], ['a4', { distance: '10 km', result: '45:30' }]]),
+    ...pastAttendance(),
     'races/r2/comments': { k1: { id: 'k1', by: 'a3', text: 'Qualcuno parte da Ferrara? Ho 3 posti in macchina', at: now - 3600e3 } },
     templates,
     sessions,

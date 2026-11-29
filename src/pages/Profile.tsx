@@ -1,4 +1,5 @@
-import { LogOut, RotateCcw, Smartphone } from 'lucide-react'
+import { BarChart3, ChevronRight, LogOut, RotateCcw, Smartphone } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { PushSettings } from '../components/PushSettings'
 import { forgetPush } from '../lib/push'
 import { isDemo, resetDemo, setDemoMode, useDocument } from '../data/store'
@@ -43,6 +44,14 @@ export function Profile() {
         )}
       </ul>
       <p className="muted small">Per correggere questi dati scrivi al direttivo.</p>
+      <Link to="/statistiche" className="stats-link">
+        <BarChart3 />
+        <span>
+          <b>Le mie statistiche</b>
+          <small>Gare corse, km, record personali, presenze</small>
+        </span>
+        <ChevronRight />
+      </Link>
 
       <h2 className="sub">App</h2>
       <div className="settings">

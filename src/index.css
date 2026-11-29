@@ -1715,3 +1715,157 @@ h3 {
   height: 32px;
   margin: -6px -6px 0 0;
 }
+
+/* --- statistiche --- */
+.stats-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r);
+  border: 1px solid var(--line);
+  text-decoration: none;
+  margin: 0 0 24px;
+}
+.stats-link span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.stats-link small {
+  color: var(--muted);
+  font-size: 0.84rem;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.tile {
+  padding: 14px;
+  border-radius: var(--r);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tile b {
+  font-family: var(--display);
+  font-stretch: 75%;
+  font-weight: 850;
+  font-size: 2rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.tile small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.sub svg {
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+.stats-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.stats-table th {
+  text-align: left;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 700;
+  padding: 6px 8px 6px 0;
+  border-bottom: 1.5px solid var(--ink);
+}
+.stats-table td {
+  padding: 10px 8px 10px 0;
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.stats-table small,
+.run-list small,
+.num small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.run-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.run-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.run-list .num {
+  text-align: right;
+}
+.ranking {
+  list-style: none;
+  counter-reset: r;
+  padding: 0;
+  margin: 0;
+}
+.ranking li {
+  counter-increment: r;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ranking li::before {
+  content: counter(r);
+  font-family: var(--display);
+  font-stretch: 75%;
+  font-weight: 850;
+  font-size: 1.2rem;
+  width: 22px;
+}
+.ranking li span {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.86rem;
+  text-align: right;
+}
+.note {
+  margin-top: 22px;
+}
+.strava {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.strava .link {
+  align-self: flex-start;
+  font-size: 0.85rem;
+}
+.strava.empty {
+  text-align: left;
+  padding: 14px;
+  border-radius: var(--r);
+  border: 1.5px dashed var(--line);
+}
+.strava.empty small {
+  color: var(--muted);
+}
+.strava.edit {
+  padding: 14px;
+  border-radius: var(--r);
+  background: var(--surface);
+}
