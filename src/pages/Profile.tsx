@@ -1,5 +1,6 @@
 import { Bell, LogOut, RotateCcw, Smartphone } from 'lucide-react'
-import { useCol, resetDemo } from '../data/store'
+import { isDemo, resetDemo, setDemoMode, useDocument } from '../data/store'
+import { logout } from '../lib/auth'
 import type { MemberPrivate } from '../data/types'
 import { setMe, useMe } from '../lib/session'
 import { Avatar } from '../components/ui'
@@ -7,7 +8,8 @@ import { certState } from './Athletes'
 
 export function Profile() {
   const { me } = useMe()
-  const p = useCol<MemberPrivate>('members_private').find((x) => x.id === me?.id)
+  const { account } = useMe()
+  const p = useDocument<MemberPrivate>('members_private', me?.id) ?? undefined
   if (!me) return null
   const cert = certState(p)
   const year = new Date().getFullYear()
@@ -59,6 +61,16 @@ export function Profile() {
         </div>
       </div>
 
+      {!isDemo && (
+        <div className="demo-box">
+          <b>Account</b>
+          <p>Sei entrato come {account?.email ?? me.name}.</p>
+          <button className="btn ghost" onClick={() => confirm('Uscire dall’app?') && logout()}>
+            <LogOut /> Esci
+          </button>
+        </div>
+      )}
+      {isDemo && (
       <div className="demo-box">
         <b>Modalità prova</b>
         <p>I dati sono di esempio e restano su questo dispositivo. Puoi entrare come un'altra persona per vedere cosa vede un atleta o il direttivo.</p>
@@ -69,8 +81,12 @@ export function Profile() {
           <button className="btn ghost" onClick={() => confirm('Rimettere i dati di esempio iniziali?') && resetDemo()}>
             <RotateCcw /> Ricomincia
           </button>
+          <button className="btn ghost" onClick={() => setDemoMode(false)}>
+            Torna all'app vera
+          </button>
         </div>
       </div>
+      )}
     </div>
   )
 }

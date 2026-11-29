@@ -1,6 +1,6 @@
 import { AlertTriangle, ChevronRight, Clock, Flag, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { useCol } from '../data/store'
+import { useCol, useDocument } from '../data/store'
 import type { Entry, Member, MemberPrivate, Race } from '../data/types'
 import { daysFrom, longDate, relDays, today } from '../lib/dates'
 import { useSessions } from '../lib/sessions'
@@ -12,7 +12,7 @@ export function Home() {
   const { me, isBoard } = useMe()
   const sessions = useSessions(2).filter((s) => !s.cancelled)
   const races = useCol<Race>('races')
-  const myPriv = useCol<MemberPrivate>('members_private').find((p) => p.id === me?.id)
+  const myPriv = useDocument<MemberPrivate>('members_private', me?.id) ?? undefined
   const next = sessions[0]
   const open = races.filter((r) => r.status === 'aperta' && r.date >= today()).sort((a, b) => a.date.localeCompare(b.date))
   const proposals = races.filter((r) => r.status === 'proposta')

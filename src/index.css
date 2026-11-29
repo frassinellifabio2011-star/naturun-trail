@@ -1547,3 +1547,96 @@ h3 {
   align-items: center;
   gap: 4px;
 }
+
+/* --- accesso --- */
+.signin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.btn.google {
+  background: var(--bg);
+  color: var(--ink);
+  border: 1.5px solid var(--line-strong);
+}
+.btn.google svg {
+  width: 20px;
+  height: 20px;
+}
+.wait {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 18px;
+  border-radius: var(--r);
+  background: var(--surface);
+  margin-bottom: 16px;
+}
+.wait > svg {
+  width: 26px;
+  height: 26px;
+}
+.wait b {
+  font-size: 1.1rem;
+}
+.wait p {
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+.error {
+  color: var(--bad);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  padding: 30px 0;
+}
+.demo-link {
+  margin-top: 28px;
+  color: var(--muted);
+}
+
+/* --- richieste di ingresso --- */
+.requests {
+  padding: 14px;
+  border-radius: var(--r);
+  border: 2px solid var(--ink);
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.requests h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.request {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.req-main {
+  display: flex;
+  flex-direction: column;
+}
+.req-main small {
+  color: var(--muted);
+}
+.request select {
+  min-height: 42px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  padding: 0 10px;
+  background: var(--bg);
+}

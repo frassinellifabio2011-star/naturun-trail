@@ -19,9 +19,9 @@ export default function App() {
 }
 
 function Shell() {
-  const { me, isBoard } = useMe()
+  const { me, isBoard, state } = useMe()
   const loc = useLocation()
-  if (!me) return <Login />
+  if (state !== 'active' || !me) return <Login />
   const nav = [
     { to: '/', label: 'Oggi', icon: HomeIcon },
     { to: '/gare', label: 'Gare', icon: Flag },

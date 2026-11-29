@@ -1,18 +1,41 @@
-// Archivio dei dati. In "modalità prova" i dati stanno sul dispositivo (localStorage);
-// le funzioni hanno la stessa forma di Firestore (raccolte con percorso, documenti con id),
-// così il passaggio a Firebase cambia solo questo file.
+// Archivio dei dati, con due modalità che hanno le stesse funzioni:
+// - "live": Firebase (Firestore), dati condivisi tra tutti, aggiornati in tempo reale;
+// - "prova": dati di esempio solo su questo dispositivo (localStorage).
 import { useSyncExternalStore } from 'react'
+import {
+  collection,
+  deleteDoc as fsDelete,
+  deleteField,
+  doc,
+  getDocs as fsGetDocs,
+  onSnapshot,
+  setDoc as fsSet,
+  updateDoc as fsUpdate,
+  writeBatch,
+} from 'firebase/firestore'
+import { fdb } from '../firebase'
 import { seed } from './seed'
 
 type Doc = { id: string } & Record<string, unknown>
-type Db = Record<string, Record<string, Doc>> // percorso raccolta → id → documento
 
+const MODE_KEY = 'naturun-mode'
+export const isDemo = localStorage.getItem(MODE_KEY) === 'demo'
+export function setDemoMode(on: boolean) {
+  if (on) localStorage.setItem(MODE_KEY, 'demo')
+  else localStorage.removeItem(MODE_KEY)
+  location.hash = '#/'
+  location.reload()
+}
+
+export const newId = () => Math.random().toString(36).slice(2, 10)
+
+// ---------------------------------------------------------------- prova (sul dispositivo)
+type Db = Record<string, Record<string, Doc>>
 const KEY = 'naturun-demo-v1'
-let db: Db = load()
-const listeners = new Set<() => void>()
+let db: Db = isDemo ? loadDemo() : {}
+const demoListeners = new Set<() => void>()
 let version = 0
-
-function load(): Db {
+function loadDemo(): Db {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) return JSON.parse(raw)
@@ -21,73 +44,177 @@ function load(): Db {
   }
   return seed()
 }
-function save() {
+function saveDemo() {
   version++
   localStorage.setItem(KEY, JSON.stringify(db))
-  listeners.forEach((l) => l())
+  demoListeners.forEach((l) => l())
 }
-window.addEventListener('storage', (e) => {
-  if (e.key === KEY && e.newValue) {
-    db = JSON.parse(e.newValue)
-    version++
-    listeners.forEach((l) => l())
-  }
-})
-
-export const newId = () => Math.random().toString(36).slice(2, 10)
-
-export function getDocs<T>(path: string): T[] {
-  return Object.values(db[path] ?? {}) as unknown as T[]
-}
-export function getDoc<T>(path: string, id: string): T | undefined {
-  return db[path]?.[id] as unknown as T | undefined
-}
-export async function setDoc<T extends { id: string }>(path: string, data: T) {
-  db = { ...db, [path]: { ...(db[path] ?? {}), [data.id]: { ...data } as unknown as Doc } }
-  save()
-}
-export async function updateDoc<T>(path: string, id: string, changes: Partial<T>) {
-  const old = db[path]?.[id]
-  if (!old) return
-  db = { ...db, [path]: { ...db[path], [id]: { ...old, ...changes } as Doc } }
-  save()
-}
-export async function deleteDoc(path: string, id: string) {
-  if (!db[path]?.[id]) return
-  const col = { ...db[path] }
-  delete col[id]
-  db = { ...db, [path]: col }
-  // elimina anche le sottoraccolte (es. races/ID/entries)
-  for (const p of Object.keys(db)) if (p.startsWith(`${path}/${id}/`)) delete db[p]
-  save()
-}
-
-/** Ricomincia dai dati di esempio */
 export function resetDemo() {
   db = seed()
-  save()
+  saveDemo()
 }
 
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
+// ---------------------------------------------------------------- live (Firebase)
+// un ascolto per percorso, condiviso tra tutti i componenti che lo usano
+type Entry = { data: unknown; listeners: Set<() => void>; unsub?: () => void; timer?: ReturnType<typeof setTimeout> }
+const live = new Map<string, Entry>()
+const EMPTY: unknown[] = []
+
+function liveEntry(key: string, start: (set: (d: unknown) => void) => () => void): Entry {
+  let e = live.get(key)
+  if (!e) {
+    e = { data: undefined, listeners: new Set() }
+    live.set(key, e)
+  }
+  if (!e.unsub) {
+    const entry = e
+    entry.unsub = start((d) => {
+      entry.data = d
+      entry.listeners.forEach((l) => l())
+    })
+  }
+  return e
 }
-// cache per restituire lo stesso array finché i dati non cambiano
+const subs = new Map<string, (l: () => void) => () => void>()
+function subscribeLive(key: string, start: (set: (d: unknown) => void) => () => void) {
+  const known = subs.get(key)
+  if (known) return known
+  const fn = (l: () => void) => {
+    const e = liveEntry(key, start)
+    clearTimeout(e.timer)
+    e.listeners.add(l)
+    return () => {
+      e.listeners.delete(l)
+      // si smette di ascoltare poco dopo che nessuno lo usa più (evita di riaprire a ogni cambio pagina)
+      if (!e.listeners.size)
+        e.timer = setTimeout(() => {
+          if (!e.listeners.size) {
+            e.unsub?.()
+            e.unsub = undefined
+          }
+        }, 30000)
+    }
+  }
+  subs.set(key, fn)
+  return fn
+}
+const colStart = (path: string) => (set: (d: unknown) => void) =>
+  onSnapshot(
+    collection(fdb, path),
+    (snap) => set(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+    (err) => {
+      console.warn('Lettura non permessa', path, err.code)
+      set(EMPTY)
+    },
+  )
+const docStart = (path: string, id: string) => (set: (d: unknown) => void) =>
+  onSnapshot(
+    doc(fdb, path, id),
+    (snap) => set(snap.exists() ? { ...snap.data(), id: snap.id } : null),
+    (err) => {
+      console.warn('Lettura non permessa', `${path}/${id}`, err.code)
+      set(null)
+    },
+  )
+
+// ---------------------------------------------------------------- funzioni comuni
+const demoSubscribe = (l: () => void) => {
+  demoListeners.add(l)
+  return () => demoListeners.delete(l)
+}
 const cache = new Map<string, { v: number; data: unknown }>()
+const noop = () => () => {}
 
 /** Elenco "vivo" di una raccolta: si aggiorna da solo quando i dati cambiano */
 export function useCol<T>(path: string | undefined): T[] {
-  return useSyncExternalStore(subscribe, () => {
-    if (!path) return EMPTY as T[]
-    const c = cache.get(path)
-    if (c && c.v === version) return c.data as T[]
-    const data = getDocs<T>(path)
-    cache.set(path, { v: version, data })
-    return data
-  })
+  return useSyncExternalStore(
+    !path ? noop : isDemo ? demoSubscribe : subscribeLive(`c:${path}`, colStart(path)),
+    () => {
+      if (!path) return EMPTY as T[]
+      if (!isDemo) return ((live.get(`c:${path}`)?.data as T[]) ?? EMPTY) as T[]
+      const c = cache.get(path)
+      if (c && c.v === version) return c.data as T[]
+      const data = Object.values(db[path] ?? {}) as unknown as T[]
+      cache.set(path, { v: version, data })
+      return data
+    },
+  )
 }
-export function useDocument<T>(path: string, id: string | undefined): T | undefined {
-  const all = useCol<T & { id: string }>(id ? path : undefined)
-  return all.find((d) => d.id === id)
+
+/** Un documento "vivo". undefined = sto caricando, null = non esiste */
+export function useDocument<T>(path: string, id: string | undefined): T | undefined | null {
+  return useSyncExternalStore(
+    !id ? noop : isDemo ? demoSubscribe : subscribeLive(`d:${path}/${id}`, docStart(path, id)),
+    () => {
+      if (!id) return undefined
+      if (!isDemo) return live.get(`d:${path}/${id}`)?.data as T | undefined | null
+      return (db[path]?.[id] as unknown as T) ?? null
+    },
+  )
 }
-const EMPTY: unknown[] = []
+
+export async function setDoc<T extends { id: string }>(path: string, data: T) {
+  if (isDemo) {
+    db = { ...db, [path]: { ...(db[path] ?? {}), [data.id]: { ...data } as unknown as Doc } }
+    return saveDemo()
+  }
+  await fsSet(doc(fdb, path, data.id), data)
+}
+
+export async function updateDoc<T>(path: string, id: string, changes: Partial<T>) {
+  if (isDemo) {
+    const old = db[path]?.[id]
+    if (!old) return
+    db = { ...db, [path]: { ...db[path], [id]: { ...old, ...changes } as Doc } }
+    return saveDemo()
+  }
+  // un campo messo a "undefined" va tolto dal documento
+  const out: Record<string, unknown> = {}
+  for (const [k, v] of Object.entries(changes as object)) out[k] = v === undefined ? deleteField() : v
+  await fsUpdate(doc(fdb, path, id), out)
+}
+
+const SUB = ['entries', 'comments', 'attendance']
+export async function deleteDoc(path: string, id: string) {
+  if (isDemo) {
+    if (!db[path]?.[id]) return
+    const col = { ...db[path] }
+    delete col[id]
+    db = { ...db, [path]: col }
+    for (const p of Object.keys(db)) if (p.startsWith(`${path}/${id}/`)) delete db[p]
+    return saveDemo()
+  }
+  // su Firebase le sottoraccolte (partecipanti, commenti, presenze) vanno tolte a mano
+  if (path === 'races' || path === 'sessions')
+    for (const sub of SUB) {
+      const snap = await fsGetDocs(collection(fdb, path, id, sub)).catch(() => undefined)
+      for (const d of snap?.docs ?? []) await fsDelete(d.ref)
+    }
+  await fsDelete(doc(fdb, path, id))
+}
+
+/** Più scritture insieme: o vanno tutte o nessuna */
+export async function runBatch(ops: ({ type: 'set'; path: string; data: Doc } | { type: 'update'; path: string; id: string; data: Record<string, unknown> })[]) {
+  if (isDemo) {
+    for (const o of ops) o.type === 'set' ? await setDoc(o.path, o.data) : await updateDoc(o.path, o.id, o.data)
+    return
+  }
+  const b = writeBatch(fdb)
+  for (const o of ops) {
+    if (o.type === 'set') b.set(doc(fdb, o.path, o.data.id), o.data)
+    else {
+      const out: Record<string, unknown> = {}
+      for (const [k, v] of Object.entries(o.data)) out[k] = v === undefined ? deleteField() : v
+      b.update(doc(fdb, o.path, o.id), out)
+    }
+  }
+  await b.commit()
+}
+
+window.addEventListener('storage', (e) => {
+  if (isDemo && e.key === KEY && e.newValue) {
+    db = JSON.parse(e.newValue)
+    version++
+    demoListeners.forEach((l) => l())
+  }
+})

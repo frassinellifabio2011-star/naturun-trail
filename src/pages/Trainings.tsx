@@ -1,6 +1,6 @@
 import { Ban, Check, Clock, MapPin, Mountain, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { deleteDoc, getDoc, newId, setDoc, updateDoc, useCol } from '../data/store'
+import { deleteDoc, newId, setDoc, updateDoc, useCol } from '../data/store'
 import type { Attendance, Session, TrainingTemplate } from '../data/types'
 import { dayNum, longDate, month, relDays, today, weekday } from '../lib/dates'
 import { useSessions } from '../lib/sessions'
@@ -72,8 +72,6 @@ function MyToggle({ s, compact }: { s: Session; compact?: boolean }) {
   const mine = list.find((a) => a.id === me.id)
   const path = `sessions/${s.id}/attendance`
   const set = (going: boolean) => {
-    // la presenza si salva sotto la seduta; per quelle fisse serve anche il documento della seduta
-    if (s.templateId && !getDoc('sessions', s.id)) setDoc<Session>('sessions', { ...s })
     if (mine?.going === going) deleteDoc(path, me.id)
     else setDoc<Attendance>(path, { id: me.id, going, at: Date.now() })
   }
@@ -142,7 +140,8 @@ function SessionSheet({ s, open, onClose, onEdit }: { s?: Session; open: boolean
   if (s) last.current = s
   const x = s ?? last.current
   if (!x) return null
-  const persist = (changes: Partial<Session>) => (getDoc('sessions', x.id) ? updateDoc<Session>('sessions', x.id, changes) : setDoc<Session>('sessions', { ...x, ...changes }))
+  // le sedute fisse si salvano solo quando le modifichi (programma, annullata)
+  const persist = (changes: Partial<Session>) => setDoc<Session>('sessions', { ...x, ...changes })
   return (
     <Sheet open={open} onClose={onClose} title={x.title} wide>
       <div className="race-detail">

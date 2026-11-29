@@ -1,7 +1,7 @@
-import { AlertTriangle, Check, Mail, Phone, Plus, Search, Trash2 } from 'lucide-react'
+import { AlertTriangle, Check, Mail, Phone, Plus, Search, Trash2, UserPlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { deleteDoc, getDoc, newId, setDoc, useCol } from '../data/store'
-import type { Member, MemberPrivate, Role } from '../data/types'
+import { deleteDoc, isDemo, newId, runBatch, setDoc, updateDoc, useCol, useDocument } from '../data/store'
+import type { AppUser, Member, MemberPrivate, Role } from '../data/types'
 import { daysFrom, longDate, relDays } from '../lib/dates'
 import { Avatar, Empty, Fab, Field, Sheet } from '../components/ui'
 
@@ -40,6 +40,7 @@ export function Athletes() {
         <h1>Atleti</h1>
         <small className="muted">{members.length} tesserati</small>
       </header>
+      {!isDemo && <Requests members={members} />}
       <label className="search">
         <Search />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nome" />
@@ -90,22 +91,24 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
   const m = isNew ? undefined : members.find((x) => x.id === id)
   const empty = { name: '', role: 'atleta' as Role, email: '', phone: '', card: '', certExpiry: '', feeYear: '', notes: '' }
   const [f, setF] = useState(empty)
+  const p = useDocument<MemberPrivate>('members_private', !isNew && id ? id : undefined)
   useEffect(() => {
-    if (!id) return
-    const p = !isNew && id ? getDoc<MemberPrivate>('members_private', id) : undefined
+    if (!id || (!isNew && p === undefined)) return
     setF(
       m
         ? { name: m.name, role: m.role, email: p?.email ?? '', phone: p?.phone ?? '', card: p?.card ?? '', certExpiry: p?.certExpiry ?? '', feeYear: p?.feeYear ? String(p.feeYear) : '', notes: p?.notes ?? '' }
         : empty,
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id])
+  }, [id, p === undefined])
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const year = new Date().getFullYear()
   const save = async () => {
     if (!f.name.trim()) return
     const mid = m?.id ?? newId()
     await setDoc<Member>('members', { id: mid, name: f.name.trim(), role: f.role, uid: m?.uid, createdAt: m?.createdAt ?? Date.now() })
+    // il ruolo vale anche per l'accesso all'app (lo leggono le regole di sicurezza)
+    if (!isDemo && m?.uid && m.role !== f.role) await updateDoc<AppUser>('users', m.uid, { role: f.role })
     await setDoc<MemberPrivate>('members_private', {
       id: mid,
       email: f.email.trim() || undefined,
@@ -189,6 +192,7 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
               if (confirm(`Togliere ${m.name} dall'anagrafica?`)) {
                 deleteDoc('members', m.id)
                 deleteDoc('members_private', m.id)
+                if (!isDemo && m.uid) updateDoc<AppUser>('users', m.uid, { status: 'attesa', memberId: undefined, role: undefined })
                 onClose()
               }
             }}
@@ -198,5 +202,65 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** Richieste di ingresso nell'app: si collegano a un atleta in anagrafica o se ne crea uno nuovo */
+function Requests({ members }: { members: Member[] }) {
+  const pending = useCol<AppUser>('users').filter((u) => u.status === 'attesa')
+  const free = members.filter((m) => !m.uid)
+  const [pick, setPick] = useState<Record<string, string>>({})
+  if (!pending.length) return null
+  const approve = async (u: AppUser) => {
+    const choice = pick[u.id] ?? (free.find((m) => m.name.toLowerCase() === u.name.toLowerCase())?.id || 'new')
+    const now = Date.now()
+    if (choice === 'new') {
+      const mid = newId()
+      await runBatch([
+        { type: 'set', path: 'members', data: { id: mid, name: u.name, role: 'atleta', uid: u.id, createdAt: now } },
+        { type: 'set', path: 'members_private', data: { id: mid, email: u.email } },
+        { type: 'update', path: 'users', id: u.id, data: { status: 'attivo', memberId: mid, role: 'atleta' } },
+      ])
+    } else {
+      const m = members.find((x) => x.id === choice)!
+      await runBatch([
+        { type: 'update', path: 'members', id: m.id, data: { uid: u.id } },
+        { type: 'update', path: 'users', id: u.id, data: { status: 'attivo', memberId: m.id, role: m.role } },
+      ])
+    }
+  }
+  return (
+    <section className="requests">
+      <h2>
+        <UserPlus /> Chiedono di entrare ({pending.length})
+      </h2>
+      {pending.map((u) => {
+        const same = free.find((m) => m.name.toLowerCase() === u.name.toLowerCase())
+        return (
+          <div key={u.id} className="request">
+            <span className="req-main">
+              <b>{u.name}</b>
+              <small>{u.email}</small>
+            </span>
+            <select value={pick[u.id] ?? same?.id ?? 'new'} onChange={(e) => setPick({ ...pick, [u.id]: e.target.value })} aria-label="Collega a">
+              <option value="new">Nuovo atleta</option>
+              {free.map((m) => (
+                <option key={m.id} value={m.id}>
+                  È {m.name}
+                </option>
+              ))}
+            </select>
+            <span className="row gap">
+              <button className="btn small" onClick={() => approve(u)}>
+                <Check /> Approva
+              </button>
+              <button className="btn small ghost" onClick={() => confirm(`Rifiutare ${u.name}?`) && deleteDoc('users', u.id)} aria-label="Rifiuta">
+                <X />
+              </button>
+            </span>
+          </div>
+        )
+      })}
+    </section>
   )
 }

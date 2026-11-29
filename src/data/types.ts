@@ -118,3 +118,14 @@ export interface BoardCard {
   order: number
   createdAt: number
 }
+
+/** Chi entra nell'app (users/{uid}): collegato a un membro dell'anagrafica dopo l'approvazione */
+export interface AppUser {
+  id: string // uid dell'account
+  email?: string
+  name: string
+  status: 'attesa' | 'attivo'
+  memberId?: string
+  role?: Role // copia del ruolo, letta dalle regole di sicurezza
+  at: number
+}

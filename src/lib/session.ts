@@ -1,28 +1,61 @@
-// Chi sta usando l'app. In modalità prova si sceglie il profilo dall'elenco;
-// con Firebase sarà l'account Google collegato al profilo dell'atleta.
+// Chi sta usando l'app.
+// - Con Firebase: l'account (Google o link via email) → users/{uid} → il suo profilo in anagrafica.
+// - In modalità prova: il profilo scelto dall'elenco.
+import { onAuthStateChanged, type User } from 'firebase/auth'
 import { useSyncExternalStore } from 'react'
-import { useCol } from '../data/store'
-import type { Member } from '../data/types'
+import { auth } from '../firebase'
+import { isDemo, useCol, useDocument } from '../data/store'
+import type { AppUser, Member } from '../data/types'
 
+// ---- account Firebase
+let authUser: User | null | undefined = undefined
+const authListeners = new Set<() => void>()
+if (!isDemo)
+  onAuthStateChanged(auth, (u) => {
+    authUser = u
+    authListeners.forEach((l) => l())
+  })
+const subAuth = (l: () => void) => {
+  authListeners.add(l)
+  return () => authListeners.delete(l)
+}
+export const useAuthUser = () => useSyncExternalStore(subAuth, () => authUser)
+
+// ---- profilo scelto (modalità prova)
 const KEY = 'naturun-me'
-const listeners = new Set<() => void>()
-
+const demoListeners = new Set<() => void>()
 export function setMe(id: string | null) {
   if (id) localStorage.setItem(KEY, id)
   else localStorage.removeItem(KEY)
-  listeners.forEach((l) => l())
+  demoListeners.forEach((l) => l())
 }
-const getId = () => localStorage.getItem(KEY)
-const subscribe = (l: () => void) => {
-  listeners.add(l)
-  return () => listeners.delete(l)
+const subDemo = (l: () => void) => {
+  demoListeners.add(l)
+  return () => demoListeners.delete(l)
 }
 
-export function useMe() {
-  const id = useSyncExternalStore(subscribe, getId)
-  const members = useCol<Member>('members')
-  const me = members.find((m) => m.id === id)
-  return { me, isBoard: me?.role === 'direttivo', members }
+export type State = 'loading' | 'out' | 'new' | 'pending' | 'active'
+
+export function useMe(): { me?: Member; isBoard: boolean; members: Member[]; state: State; user?: User; account?: AppUser } {
+  const demoId = useSyncExternalStore(subDemo, () => localStorage.getItem(KEY))
+  const user = useAuthUser()
+  const account = useDocument<AppUser>('users', isDemo ? undefined : (user?.uid ?? undefined))
+  const active = isDemo || account?.status === 'attivo'
+  const member = useDocument<Member>('members', isDemo ? (demoId ?? undefined) : active ? account?.memberId : undefined)
+  const members = useCol<Member>(isDemo || active ? 'members' : undefined)
+
+  if (isDemo) {
+    const me = member ?? undefined
+    return { me, isBoard: me?.role === 'direttivo', members, state: me ? 'active' : 'out' }
+  }
+  if (user === undefined) return { isBoard: false, members, state: 'loading' }
+  if (!user) return { isBoard: false, members, state: 'out' }
+  if (account === undefined) return { isBoard: false, members, state: 'loading', user }
+  if (account === null) return { isBoard: false, members, state: 'new', user }
+  if (account.status !== 'attivo' || !account.memberId) return { isBoard: false, members, state: 'pending', user, account }
+  if (member === undefined) return { isBoard: false, members, state: 'loading', user, account }
+  if (!member) return { isBoard: false, members, state: 'pending', user, account }
+  return { me: member, isBoard: account.role === 'direttivo', members, state: 'active', user, account }
 }
 
 /** Nome di un membro dall'id */

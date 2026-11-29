@@ -1,0 +1,117 @@
+rules_version = '2';
+
+// Regole di sicurezza del database di Naturun&Trail.
+// Si incollano in Firebase → Firestore Database → Regole → Pubblica.
+//
+// In breve:
+// - chi non è entrato non vede niente;
+// - chi è entrato ma non ancora approvato vede solo la propria richiesta;
+// - gli atleti vedono gare, allenamenti e i NOMI degli altri; segnano la propria
+//   partecipazione e presenza, propongono gare, commentano;
+// - contatti, certificati, quote e la bacheca li vede e li modifica solo il direttivo.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function me() { return get(userPath()).data; }
+    function active() { return signedIn() && exists(userPath()) && me().status == 'attivo'; }
+    function board() { return active() && me().role == 'direttivo'; }
+    function myMember() { return me().memberId; }
+    // nelle scritture di gruppo (prima configurazione): com'è il profilo DOPO la scrittura
+    function boardAfter() {
+      return signedIn() && existsAfter(userPath())
+        && getAfter(userPath()).data.status == 'attivo'
+        && getAfter(userPath()).data.role == 'direttivo';
+    }
+    function clubPath() { return /databases/$(database)/documents/meta/club; }
+
+    // Configurazione della società: la crea una sola volta il primo che entra
+    match /meta/club {
+      allow read: if signedIn();
+      allow create: if signedIn() && !exists(clubPath())
+        && request.resource.data.owner == request.auth.uid;
+      allow update: if board();
+    }
+
+    // Chi entra nell'app
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || board());
+      allow create: if signedIn() && request.auth.uid == uid && (
+        // richiesta di ingresso: in attesa, senza ruolo
+        (request.resource.data.status == 'attesa'
+          && !('role' in request.resource.data) && !('memberId' in request.resource.data))
+        // primo accesso in assoluto: chi configura la società diventa direttivo
+        || (request.resource.data.status == 'attivo' && request.resource.data.role == 'direttivo'
+          && !exists(clubPath()) && getAfter(clubPath()).data.owner == uid)
+      );
+      // approvare, cambiare ruolo: solo il direttivo (com'era PRIMA della scrittura)
+      allow update: if board();
+      allow delete: if board() || request.auth.uid == uid;
+    }
+
+    // Anagrafica: nomi visibili a tutti gli approvati
+    match /members/{id} {
+      allow read: if active();
+      allow write: if boardAfter();
+    }
+    // Contatti, tessera, certificato, quota: direttivo e l'interessato
+    match /members_private/{id} {
+      allow read: if board() || (active() && myMember() == id);
+      allow write: if boardAfter();
+    }
+
+    match /races/{raceId} {
+      allow read: if active();
+      allow create: if board() || (active()
+        && request.resource.data.status == 'proposta'
+        && request.resource.data.proposedBy == myMember());
+      allow update, delete: if board();
+
+      // partecipazioni: ognuno la propria; iscritto/pagato/pettorale/tempo li segna il direttivo
+      match /entries/{memberId} {
+        allow read: if active();
+        allow create: if board() || (active() && memberId == myMember()
+          && request.resource.data.keys().hasOnly(['id', 'distance', 'at']));
+        allow update: if board() || (active() && memberId == myMember()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['distance', 'at']));
+        allow delete: if board() || (active() && memberId == myMember());
+      }
+      match /comments/{commentId} {
+        allow read: if active();
+        allow create: if active() && request.resource.data.by == myMember();
+        allow delete: if board() || (active() && resource.data.by == myMember());
+      }
+    }
+
+    // Allenamenti fissi e sedute
+    match /templates/{id} {
+      allow read: if active();
+      allow write: if boardAfter();
+    }
+    match /sessions/{sessionId} {
+      allow read: if active();
+      allow write: if board();
+
+      match /attendance/{memberId} {
+        allow read: if active();
+        allow write: if board() || (active() && memberId == myMember());
+      }
+      match /comments/{commentId} {
+        allow read: if active();
+        allow create: if active() && request.resource.data.by == myMember();
+        allow delete: if board() || (active() && resource.data.by == myMember());
+      }
+    }
+
+    // Bacheca del direttivo
+    match /lists/{id} {
+      allow read: if board();
+      allow write: if boardAfter();
+    }
+    match /cards/{id} {
+      allow read, write: if board();
+    }
+  }
+}
