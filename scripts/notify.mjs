@@ -75,6 +75,21 @@ async function notify(key, memberIds, kind, title, body, url) {
   if (!DRY) await db.collection('notify_log').doc(safeKey).set({ at: Date.now(), title, body })
 }
 
+// ---------- prova: un avviso a tutti i telefoni iscritti, poi basta
+if (process.env.TEST === '1') {
+  const targets = tokens.filter((t) => activeMembers.has(t.memberId))
+  console.log(`Prova: ${targets.length} telefoni iscritti (${[...new Set(targets.map((t) => nameOf.get(t.memberId)))].join(', ') || 'nessuno'})`)
+  if (targets.length) {
+    const res = await admin.messaging().sendEachForMulticast({
+      tokens: targets.map((t) => t.id),
+      data: { title: 'Prova notifiche', body: 'Se leggi questo messaggio, le notifiche di Naturun&Trail funzionano.', url: '#/', tag: 'prova' },
+      webpush: { headers: { Urgency: 'high', TTL: '3600' } },
+    })
+    res.responses.forEach((r, i) => console.log(`  ${nameOf.get(targets[i].memberId)}: ${r.success ? 'inviata' : r.error?.code}`))
+  }
+  process.exit(0)
+}
+
 // ---------- gare
 for (const r of races) {
   if (r.status === 'proposta' && r.date >= TODAY)

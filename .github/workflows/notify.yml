@@ -11,6 +11,10 @@ on:
         description: 'Solo prova: mostra cosa manderebbe, senza mandare'
         type: boolean
         default: false
+      test:
+        description: 'Manda subito un messaggio di prova a tutti i telefoni iscritti'
+        type: boolean
+        default: false
 
 concurrency:
   group: notify
@@ -29,3 +33,4 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
+          TEST: ${{ inputs.test && '1' || '0' }}
