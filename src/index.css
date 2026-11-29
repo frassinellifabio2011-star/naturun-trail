@@ -2301,3 +2301,19 @@ h3 {
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
 }
+.toast {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
+  z-index: 60;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bad);
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.5);
+  animation: pop 0.3s var(--ease) both;
+  max-width: 560px;
+  margin: 0 auto;
+}

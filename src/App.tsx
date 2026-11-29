@@ -1,4 +1,5 @@
 import { CalendarCheck, Flag, Home as HomeIcon, Megaphone, UserRound, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { HashRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Avatar, Logo } from './components/ui'
 import { useMe } from './lib/session'
@@ -19,6 +20,7 @@ export default function App() {
   return (
     <HashRouter>
       <Shell />
+      <ErrorToast />
     </HashRouter>
   )
 }
@@ -74,6 +76,33 @@ function Inner({ isBoard, name }: { isBoard: boolean; name: string }) {
           </NavLink>
         ))}
       </nav>
+    </div>
+  )
+}
+
+/** Avviso in basso quando un salvataggio non va a buon fine */
+function ErrorToast() {
+  const [msg, setMsg] = useState<string>()
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>
+    const on = (e: Event) => {
+      setMsg((e as CustomEvent<string>).detail)
+      clearTimeout(t)
+      t = setTimeout(() => setMsg(undefined), 6000)
+    }
+    window.addEventListener('naturun-error', on)
+    // errori non gestiti (es. un salvataggio rifiutato dentro un pulsante): non mostriamo altro
+    const quiet = (e: PromiseRejectionEvent) => (e.reason as { code?: string })?.code && e.preventDefault()
+    window.addEventListener('unhandledrejection', quiet)
+    return () => {
+      window.removeEventListener('naturun-error', on)
+      window.removeEventListener('unhandledrejection', quiet)
+    }
+  }, [])
+  if (!msg) return null
+  return (
+    <div className="toast" role="alert" onClick={() => setMsg(undefined)}>
+      {msg}
     </div>
   )
 }

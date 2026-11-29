@@ -30,6 +30,18 @@ export function setDemoMode(on: boolean) {
 
 export const newId = () => Math.random().toString(36).slice(2, 10)
 
+/** Un salvataggio rifiutato dal database: lo mostriamo a chi sta usando l'app */
+function failed(e: unknown): never {
+  const code = (e as { code?: string }).code ?? ''
+  const msg = code.includes('permission-denied')
+    ? 'Non salvato: il database non lo permette. Il direttivo deve aggiornare le regole su Firebase.'
+    : code.includes('unavailable')
+      ? 'Sei senza connessione: riprova quando torna.'
+      : 'Non salvato: qualcosa non ha funzionato. Riprova.'
+  window.dispatchEvent(new CustomEvent('naturun-error', { detail: msg }))
+  throw e
+}
+
 // ---------------------------------------------------------------- prova (sul dispositivo)
 type Db = Record<string, Record<string, Doc>>
 const KEY = 'naturun-demo-v3'
@@ -187,7 +199,7 @@ export async function setDoc<T extends { id: string }>(path: string, data: T) {
     db = { ...db, [path]: { ...(db[path] ?? {}), [data.id]: { ...data } as unknown as Doc } }
     return saveDemo()
   }
-  await fsSet(doc(fdb, path, data.id), data)
+  await fsSet(doc(fdb, path, data.id), data).catch(failed)
 }
 
 export async function updateDoc<T>(path: string, id: string, changes: Partial<T>) {
@@ -200,7 +212,7 @@ export async function updateDoc<T>(path: string, id: string, changes: Partial<T>
   // un campo messo a "undefined" va tolto dal documento
   const out: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(changes as object)) out[k] = v === undefined ? deleteField() : v
-  await fsUpdate(doc(fdb, path, id), out)
+  await fsUpdate(doc(fdb, path, id), out).catch(failed)
 }
 
 const SUB: Record<string, string[]> = {
@@ -223,7 +235,7 @@ export async function deleteDoc(path: string, id: string) {
       const snap = await fsGetDocs(collection(fdb, path, id, sub)).catch(() => undefined)
       for (const d of snap?.docs ?? []) await fsDelete(d.ref)
     }
-  await fsDelete(doc(fdb, path, id))
+  await fsDelete(doc(fdb, path, id)).catch(failed)
 }
 
 /** Più scritture insieme: o vanno tutte o nessuna */
@@ -241,7 +253,7 @@ export async function runBatch(ops: ({ type: 'set'; path: string; data: Doc } | 
       b.update(doc(fdb, o.path, o.id), out)
     }
   }
-  await b.commit()
+  await b.commit().catch(failed)
 }
 
 window.addEventListener('storage', (e) => {

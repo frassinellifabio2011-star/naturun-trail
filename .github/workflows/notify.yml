@@ -1,10 +1,10 @@
-# Ogni ora controlla gare, scadenze e allenamenti e manda le notifiche ai telefoni iscritti.
+# Ogni 15 minuti controlla gare, scadenze e allenamenti e manda le notifiche ai telefoni iscritti.
 # Serve il segreto FIREBASE_SERVICE_ACCOUNT (Settings → Secrets and variables → Actions).
 name: Notifiche
 
 on:
   schedule:
-    - cron: '17 * * * *' # ogni ora, al minuto 17
+    - cron: '*/15 * * * *' # ogni 15 minuti (GitHub a volte ritarda di qualche minuto)
   workflow_dispatch:
     inputs:
       dry_run:
