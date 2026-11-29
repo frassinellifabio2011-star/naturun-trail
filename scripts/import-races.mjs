@@ -166,6 +166,7 @@ if (!LOCAL) {
   admin = (await import('firebase-admin')).default
   admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) })
   db = admin.firestore()
+  db.settings({ ignoreUndefinedProperties: true }) // i campi vuoti (es. orario mancante) si saltano
   for (const d of (await db.collection('import_log').get()).docs) known.add(d.id)
   for (const d of (await db.collection('races').get()).docs) existing.push({ ...d.data(), id: d.id })
 }
