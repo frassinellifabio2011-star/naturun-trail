@@ -48,6 +48,18 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   )
 }
 
+/** Logo della società: nero sul chiaro, bianco sul tema scuro (o sempre bianco con light) */
+export function Logo({ light, className }: { light?: boolean; className?: string }) {
+  return light ? (
+    <img src="logo-white.png" alt="Naturun&Trail – run to fun" className={`logo ${className ?? ''}`} />
+  ) : (
+    <picture className={`logo ${className ?? ''}`}>
+      <source srcSet="logo-white.png" media="(prefers-color-scheme: dark)" />
+      <img src="logo-black.png" alt="Naturun&Trail – run to fun" />
+    </picture>
+  )
+}
+
 export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
   const ini = name
     .split(/\s+/)

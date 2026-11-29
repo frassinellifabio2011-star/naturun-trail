@@ -113,7 +113,7 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(10px + env(safe-area-inset-top)) 18px 10px;
+  padding: calc(6px + env(safe-area-inset-top)) 14px 6px;
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
@@ -1464,8 +1464,8 @@ h3 {
   flex-direction: column;
 }
 .login-hero {
-  background: var(--ink);
-  color: var(--inverse);
+  background: #0b0b0b; /* sempre nero: il logo è bianco */
+  color: #ffffff;
   padding: calc(56px + env(safe-area-inset-top)) 24px 36px;
   position: relative;
   overflow: hidden;
@@ -1478,7 +1478,7 @@ h3 {
   width: 260px;
   height: 260px;
   border-radius: 50%;
-  border: 40px solid color-mix(in srgb, var(--inverse) 7%, transparent);
+  border: 40px solid rgb(255 255 255 / 0.07);
 }
 .login-hero p {
   font-size: 1.1rem;
@@ -1897,4 +1897,23 @@ h3 {
 }
 .my-result .btn {
   align-self: flex-start;
+}
+
+/* --- logo --- */
+.brand {
+  display: flex;
+  align-items: center;
+}
+.logo,
+.logo img {
+  display: block;
+}
+.topbar .logo img {
+  height: 48px;
+  width: auto;
+}
+.hero-logo {
+  width: min(78vw, 340px);
+  height: auto;
+  margin: 0 0 6px -6px;
 }

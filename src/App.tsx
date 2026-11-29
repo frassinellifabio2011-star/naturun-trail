@@ -1,6 +1,6 @@
 import { CalendarCheck, Flag, Home as HomeIcon, KanbanSquare, UserRound, Users } from 'lucide-react'
 import { HashRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { Avatar } from './components/ui'
+import { Avatar, Logo } from './components/ui'
 import { useMe } from './lib/session'
 import { Athletes } from './pages/Athletes'
 import { Board } from './pages/Board'
@@ -37,8 +37,8 @@ function Shell() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Link to="/" className="wordmark">
-          NATURUN<em>&amp;</em>TRAIL
+        <Link to="/" className="brand" aria-label="Naturun&Trail, pagina Oggi">
+          <Logo />
         </Link>
         <Link to="/profilo" className="me" aria-label="Il tuo profilo">
           <Avatar name={me.name} size={34} />

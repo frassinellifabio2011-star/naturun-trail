@@ -3,15 +3,13 @@ import { useState, type ReactNode } from 'react'
 import { isDemo, setDemoMode, useDocument } from '../data/store'
 import { logout, requestAccess, sendEmailLink, setupClub, signInGoogle } from '../lib/auth'
 import { setMe, useMe } from '../lib/session'
-import { Avatar } from '../components/ui'
+import { Avatar, Logo } from '../components/ui'
 
 function Frame({ children, lead }: { children: ReactNode; lead?: string }) {
   return (
     <div className="login">
       <div className="login-hero">
-        <span className="wordmark big">
-          NATURUN<em>&amp;</em>TRAIL
-        </span>
+        <Logo light className="hero-logo" />
         <p>{lead ?? 'Gare, allenamenti e iscrizioni della società, in un posto solo.'}</p>
       </div>
       <div className="login-body">{children}</div>
