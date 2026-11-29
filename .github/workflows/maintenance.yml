@@ -1,0 +1,30 @@
+# Operazioni di manutenzione sul database (si lanciano solo a mano).
+name: Manutenzione
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'Operazione'
+        type: choice
+        options:
+          - delete-proposals
+      dry_run:
+        description: 'Solo prova: mostra cosa farebbe'
+        type: boolean
+        default: true
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --prefix scripts --no-audit --no-fund
+      - run: node scripts/maintenance.mjs
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          TASK: ${{ inputs.task }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
