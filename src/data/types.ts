@@ -20,7 +20,17 @@ export interface MemberPrivate {
   certExpiry?: string // scadenza certificato medico (AAAA-MM-GG)
   feeYear?: number // anno della quota sociale pagata
   notes?: string
+  // dati per le iscrizioni alle gare (li può compilare anche l'atleta)
+  surname?: string // cognome, se il nome ne ha più di uno (es. "De Luca")
+  sex?: 'M' | 'F'
+  birthDate?: string // AAAA-MM-GG
+  birthPlace?: string
+  taxCode?: string // codice fiscale
+  federation?: string // ente del tesseramento: FIDAL, UISP…
+  shirt?: string // taglia maglia
 }
+/** Campi che l'atleta può modificare da solo (lo stesso elenco è nelle regole) */
+export const SELF_FIELDS = ['surname', 'sex', 'birthDate', 'birthPlace', 'taxCode', 'phone', 'shirt'] as const
 
 export type RaceStatus = 'proposta' | 'aperta' | 'chiusa' | 'conclusa'
 export const RACE_COLUMNS: { status: RaceStatus; title: string; hint: string }[] = [
@@ -179,4 +189,18 @@ export interface PlanProgress {
   id: string // = Member.id
   done: string[] // "settimana-seduta", es. "0-2"
   at: number
+}
+
+/** Allenamento personalizzato assegnato dall'allenatore a un atleta (assigned/{id}) */
+export interface Assigned {
+  id: string
+  memberId: string // a chi è assegnato
+  title: string
+  goal?: string
+  weeks: { title: string; items: string[] }[]
+  by: string // chi l'ha assegnato
+  at: number
+  done?: string[] // sedute fatte, "settimana-seduta"
+  feedback?: string // nota dell'atleta per l'allenatore
+  updatedAt?: number
 }

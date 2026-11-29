@@ -41,8 +41,8 @@ const nice = (iso) => `${WD[weekday(iso)]} ${Number(iso.slice(8))} ${MO[Number(i
 
 // ---------- dati
 const all = async (path) => (await db.collection(path).get()).docs.map((d) => ({ ...d.data(), id: d.id }))
-const [users, members, priv, tokens, races, templates, sessions, logDocs, news, polls] = await Promise.all(
-  ['users', 'members', 'members_private', 'tokens', 'races', 'templates', 'sessions', 'notify_log', 'news', 'polls'].map(all),
+const [users, members, priv, tokens, races, templates, sessions, logDocs, news, polls, assigned] = await Promise.all(
+  ['users', 'members', 'members_private', 'tokens', 'races', 'templates', 'sessions', 'notify_log', 'news', 'polls', 'assigned'].map(all),
 )
 const sent = new Set(logDocs.map((d) => d.id))
 const firstRun = logDocs.length === 0 // la prima volta si segna tutto come già mandato, senza disturbare
@@ -119,6 +119,10 @@ if (HOUR >= 10)
 const recent = (t) => Date.now() - t < 2 * 86400e3
 for (const n of news) if (recent(n.at)) await notify(`news-${n.id}`, activeMembers, 'avvisi', n.title, n.text.slice(0, 160), '#/club')
 for (const p of polls) if (recent(p.at)) await notify(`poll-${p.id}`, activeMembers, 'avvisi', 'Nuovo sondaggio', p.question, '#/club')
+
+// allenamenti personalizzati: solo all'atleta a cui sono assegnati
+for (const a of assigned)
+  if (recent(a.at)) await notify(`assigned-${a.id}`, new Set([a.memberId]), 'allenamenti', 'Nuovo allenamento per te', `${nameOf.get(a.by) ?? 'L’allenatore'} ti ha preparato: ${a.title}`, '#/allenamenti')
 
 // ---------- quota sociale: il 1° di febbraio, marzo e aprile a chi non l'ha ancora pagata
 const YEAR = Number(TODAY.slice(0, 4))

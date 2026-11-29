@@ -5,6 +5,7 @@ import type { AppUser, Member, MemberPrivate, Role } from '../data/types'
 import { daysFrom, longDate, relDays } from '../lib/dates'
 import { Avatar, Empty, Fab, Field, Sheet } from '../components/ui'
 import { useMe } from '../lib/session'
+import { emptyReg, regFrom, regToDoc, RegistrationFields, type RegData } from '../components/RegistrationFields'
 
 export function certState(p?: MemberPrivate) {
   if (!p?.certExpiry) return { cls: 'warn', text: 'certificato mancante' }
@@ -93,6 +94,8 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
   const m = isNew ? undefined : members.find((x) => x.id === id)
   const empty = { name: '', role: 'atleta' as Role, email: '', phone: '', card: '', certExpiry: '', feeYear: '', notes: '' }
   const [f, setF] = useState(empty)
+  const [reg, setReg] = useState<RegData>(emptyReg)
+  const [fed, setFed] = useState('')
   const p = useDocument<MemberPrivate>('members_private', !isNew && id ? id : undefined)
   useEffect(() => {
     if (!id || (!isNew && p === undefined)) return
@@ -101,6 +104,8 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
         ? { name: m.name, role: m.role, email: p?.email ?? '', phone: p?.phone ?? '', card: p?.card ?? '', certExpiry: p?.certExpiry ?? '', feeYear: p?.feeYear ? String(p.feeYear) : '', notes: p?.notes ?? '' }
         : empty,
     )
+    setReg(regFrom(p))
+    setFed(p?.federation ?? '')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, p === undefined])
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
@@ -119,6 +124,8 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
       certExpiry: f.certExpiry || undefined,
       feeYear: f.feeYear ? Number(f.feeYear) : undefined,
       notes: f.notes.trim() || undefined,
+      federation: fed || undefined,
+      ...regToDoc(reg),
     })
     onClose()
   }
@@ -139,6 +146,14 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
             <input value={f.card} onChange={set('card')} />
           </Field>
         </div>
+        <Field label="Ente del tesseramento">
+          <select value={fed} onChange={(e) => setFed(e.target.value)}>
+            <option value="">—</option>
+            {['FIDAL', 'UISP', 'CSEN', 'AICS', 'Runcard'].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </Field>
         <div className="two">
           <Field label="Telefono">
             <input type="tel" value={f.phone} onChange={set('phone')} />
@@ -181,6 +196,7 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
             </select>
           </Field>
         </div>
+        <RegistrationFields value={reg} onChange={setReg} name={f.name} />
         <Field label="Note (le vede solo il direttivo)">
           <textarea rows={2} value={f.notes} onChange={set('notes')} />
         </Field>

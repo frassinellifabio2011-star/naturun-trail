@@ -7,13 +7,14 @@ import { useSessions } from '../lib/sessions'
 import { useMe, useNames } from '../lib/session'
 import { Avatar, Comments, Empty, Fab, Field, Sheet } from '../components/ui'
 import { Rides, ShareRow, Weather } from '../components/EventExtras'
+import { PersonalTab } from '../components/Personal'
 
 const TYPES = ['lungo lento', 'collinare', 'trail', 'ripetute', 'altro'] as const
 
 export function Trainings() {
   const all = useSessions(3)
   const { isBoard } = useMe()
-  const [tab, setTab] = useState<'settimanale' | 'weekend'>(() => ([0, 5, 6].includes(new Date().getDay()) ? 'weekend' : 'settimanale'))
+  const [tab, setTab] = useState<'settimanale' | 'weekend' | 'perme'>(() => ([0, 5, 6].includes(new Date().getDay()) ? 'weekend' : 'settimanale'))
   const [open, setOpen] = useState<Session>()
   const [form, setForm] = useState<Session | 'new'>()
   const [fixed, setFixed] = useState(false)
@@ -32,7 +33,13 @@ export function Trainings() {
         <button role="tab" className={tab === 'weekend' ? 'on' : ''} onClick={() => setTab('weekend')}>
           Weekend
         </button>
+        <button role="tab" className={tab === 'perme' ? 'on' : ''} onClick={() => setTab('perme')}>
+          {isBoard ? 'Personali' : 'Per me'}
+        </button>
       </div>
+      {tab === 'perme' && <PersonalTab />}
+      {tab !== 'perme' && (
+        <>
       {tab === 'weekend' && <p className="intro">Uscite collettive in base alle gare in programma: lungo lento, collinare, trail.</p>}
       {tab === 'settimanale' && isBoard && (
         <button className="link right" onClick={() => setFixed(true)}>
@@ -53,6 +60,8 @@ export function Trainings() {
         <Fab onClick={() => setForm('new')}>
           <Plus /> Nuova uscita
         </Fab>
+      )}
+        </>
       )}
       <SessionSheet s={current ?? open} open={!!open} onClose={() => setOpen(undefined)} onEdit={(s) => setForm(s)} />
       <SessionForm s={form} onClose={() => setForm(undefined)} />

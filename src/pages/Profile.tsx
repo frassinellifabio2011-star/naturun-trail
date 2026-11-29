@@ -2,6 +2,10 @@ import { BarChart3, ChevronRight, LogOut, RotateCcw, Smartphone } from 'lucide-r
 import { Link } from 'react-router-dom'
 import { PushSettings } from '../components/PushSettings'
 import { forgetPush } from '../lib/push'
+import { regFrom, regToDoc, RegistrationFields, taxCodeOk, type RegData } from '../components/RegistrationFields'
+import { updateDoc } from '../data/store'
+import { useEffect, useState } from 'react'
+import { Check } from 'lucide-react'
 import { install, isInstalled, platform, useCanInstall } from '../lib/install'
 import { isDemo, resetDemo, setDemoMode, useDocument } from '../data/store'
 import { logout } from '../lib/auth'
@@ -45,6 +49,7 @@ export function Profile() {
         )}
       </ul>
       <p className="muted small">Per correggere questi dati scrivi al direttivo.</p>
+      <MyRegistration memberId={me.id} name={me.name} p={p} />
       <Link to="/statistiche" className="stats-link">
         <BarChart3 />
         <span>
@@ -128,6 +133,52 @@ function InstallSetting() {
         )}
         <small>Funziona anche senza installarla: basta aprire il link nel browser.</small>
       </span>
+    </div>
+  )
+}
+
+/** L'atleta completa da sé i dati che servono per iscriverlo alle gare */
+function MyRegistration({ memberId, name, p }: { memberId: string; name: string; p?: MemberPrivate }) {
+  const [open, setOpen] = useState(false)
+  const [reg, setReg] = useState<RegData>(regFrom(p))
+  const [phone, setPhone] = useState(p?.phone ?? '')
+  const [saved, setSaved] = useState(false)
+  useEffect(() => {
+    setReg(regFrom(p))
+    setPhone(p?.phone ?? '')
+  }, [p])
+  const missing = [!p?.sex && 'sesso', !p?.birthDate && 'data di nascita', !p?.taxCode && 'codice fiscale'].filter(Boolean) as string[]
+  const save = async () => {
+    await updateDoc<MemberPrivate>('members_private', memberId, { ...regToDoc(reg), phone: phone.trim() || undefined })
+    setSaved(true)
+    setOpen(false)
+    setTimeout(() => setSaved(false), 3000)
+  }
+  if (!open)
+    return (
+      <button className={`reg-cta ${missing.length ? 'todo' : ''}`} onClick={() => setOpen(true)}>
+        <span>
+          <b>I miei dati per le iscrizioni</b>
+          <small>{saved ? 'Salvati, grazie!' : missing.length ? `Mancano: ${missing.join(', ')}. Servono al direttivo per iscriverti alle gare.` : 'Completi. Tocca per controllarli.'}</small>
+        </span>
+        {saved ? <Check /> : <ChevronRight />}
+      </button>
+    )
+  return (
+    <div className="reg-box">
+      <RegistrationFields value={reg} onChange={setReg} name={name} />
+      <label className="field">
+        <span>Telefono</span>
+        <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+      </label>
+      <div className="row gap">
+        <button className="btn" onClick={save} disabled={!taxCodeOk(reg.taxCode)}>
+          <Check /> Salva
+        </button>
+        <button className="btn ghost" onClick={() => setOpen(false)}>
+          Annulla
+        </button>
+      </div>
     </div>
   )
 }

@@ -5,6 +5,8 @@ import { useSyncExternalStore } from 'react'
 import {
   collection,
   collectionGroup,
+  query,
+  where,
   deleteDoc as fsDelete,
   deleteField,
   doc,
@@ -44,7 +46,7 @@ function failed(e: unknown): never {
 
 // ---------------------------------------------------------------- prova (sul dispositivo)
 type Db = Record<string, Record<string, Doc>>
-const KEY = 'naturun-demo-v3'
+const KEY = 'naturun-demo-v4'
 let db: Db = isDemo ? loadDemo() : {}
 const demoListeners = new Set<() => void>()
 let version = 0
@@ -181,6 +183,33 @@ export function useGroup<T>(name: string): (T & { parentId: string })[] {
     cache.set(k, { v: version, data })
     return data as unknown as (T & { parentId: string })[]
   })
+}
+
+const queryStart = (path: string, field: string, value: string) => (set: (d: unknown) => void) =>
+  onSnapshot(
+    query(collection(fdb, path), where(field, '==', value)),
+    (snap) => set(snap.docs.map((d) => ({ ...d.data(), id: d.id }))),
+    (err) => {
+      console.warn('Lettura non permessa', path, err.code)
+      set(EMPTY)
+    },
+  )
+
+/** Solo i documenti di una raccolta con campo = valore (es. gli allenamenti assegnati a me) */
+export function useWhere<T>(path: string, field: string, value: string | undefined): T[] {
+  return useSyncExternalStore(
+    !value ? noop : isDemo ? demoSubscribe : subscribeLive(`q:${path}:${field}:${value}`, queryStart(path, field, value)),
+    () => {
+      if (!value) return EMPTY as T[]
+      if (!isDemo) return ((live.get(`q:${path}:${field}:${value}`)?.data as T[]) ?? EMPTY) as T[]
+      const k = `q:${path}:${field}:${value}`
+      const c = cache.get(k)
+      if (c && c.v === version) return c.data as T[]
+      const data = Object.values(db[path] ?? {}).filter((d) => d[field] === value) as unknown as T[]
+      cache.set(k, { v: version, data })
+      return data
+    },
+  )
 }
 
 export function useDocument<T>(path: string, id: string | undefined): T | undefined | null {

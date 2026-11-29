@@ -1,8 +1,8 @@
-import { AlertTriangle, BarChart3, ChevronRight, Clock, Flag, MapPin } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Clock, Flag, MapPin } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useCol, useDocument } from '../data/store'
-import type { Entry, Member, MemberPrivate, Race } from '../data/types'
-import { daysFrom, longDate, relDays, today } from '../lib/dates'
+import type { Member, MemberPrivate, Race } from '../data/types'
+import { longDate, relDays, today } from '../lib/dates'
 import { useSessions } from '../lib/sessions'
 import { useMe } from '../lib/session'
 import { certState } from './Athletes'
@@ -17,7 +17,6 @@ export function Home() {
   const races = useCol<Race>('races')
   const myPriv = useDocument<MemberPrivate>('members_private', me?.id) ?? undefined
   const next = sessions[0]
-  const open = races.filter((r) => r.status === 'aperta' && r.date >= today()).sort((a, b) => a.date.localeCompare(b.date))
   const proposals = races.filter((r) => r.status === 'proposta')
   const cert = certState(myPriv)
   const hour = new Date().getHours()
@@ -59,49 +58,10 @@ export function Home() {
       )}
 
       <MonthChallenge compact />
-
-      <Link to="/statistiche" className="stats-link">
-        <BarChart3 />
-        <span>
-          <b>Statistiche</b>
-          <small>Le tue gare, i record personali, la società</small>
-        </span>
-        <ChevronRight />
-      </Link>
-
-      <section>
-        <div className="section-head">
-          <h2>Gare con adesioni aperte</h2>
-          <Link to="/gare">Tutte</Link>
-        </div>
-        {open.length === 0 && <p className="muted">Nessuna al momento.</p>}
-        <div className="mini-races">
-          {open.slice(0, 4).map((r) => (
-            <MiniRace key={r.id} r={r} meId={me?.id} />
-          ))}
-        </div>
-      </section>
     </div>
   )
 }
 
-function MiniRace({ r, meId }: { r: Race; meId?: string }) {
-  const entries = useCol<Entry>(`races/${r.id}/entries`)
-  const mine = entries.some((e) => e.id === meId)
-  return (
-    <Link to="/gare" className="mini-race">
-      <Flag />
-      <span>
-        <b>{r.title}</b>
-        <small>
-          {longDate(r.date)} · {r.place}
-        </small>
-        {r.closesAt && daysFrom(r.closesAt) >= 0 && <small className={daysFrom(r.closesAt) <= 3 ? 'warn' : ''}>iscrizioni entro {relDays(r.closesAt)}</small>}
-      </span>
-      <i className={mine ? 'on' : ''}>{mine ? 'ci sei' : `${entries.length} vanno`}</i>
-    </Link>
-  )
-}
 
 function BoardAlerts({ proposals }: { proposals: number }) {
   const members = useCol<Member>('members')

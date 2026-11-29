@@ -59,7 +59,11 @@ service cloud.firestore {
     // Contatti, tessera, certificato, quota: direttivo e l'interessato
     match /members_private/{id} {
       allow read: if board() || (active() && myMember() == id);
-      allow write: if boardAfter();
+      allow create, delete: if boardAfter();
+      // l'atleta può completare da sé i dati per le iscrizioni (non tessera, certificato, quota)
+      allow update: if boardAfter() || (active() && myMember() == id
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['surname', 'sex', 'birthDate', 'birthPlace', 'taxCode', 'phone', 'shirt']));
     }
 
     match /races/{raceId} {
@@ -138,6 +142,15 @@ service cloud.firestore {
         allow read: if active();
         allow write: if board() || (active() && memberId == myMember());
       }
+    }
+
+    // Allenamenti personalizzati: li assegna il direttivo, li vede solo l'atleta interessato,
+    // che può solo segnare le sedute fatte e lasciare una nota
+    match /assigned/{id} {
+      allow read: if board() || (active() && resource.data.memberId == myMember());
+      allow create, delete: if board();
+      allow update: if board() || (active() && resource.data.memberId == myMember()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'feedback', 'updatedAt']));
     }
 
     // Statistiche: lettura di tutte le partecipazioni e presenze insieme (solo lettura)

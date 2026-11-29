@@ -21,7 +21,7 @@ export function parsePlan(text: string) {
   }
   return weeks.filter((w) => w.items.length)
 }
-const toText = (p: Plan) => p.weeks.map((w) => [w.title, ...w.items.map((i) => `- ${i}`)].join('\n')).join('\n\n')
+export const toText = (p: Pick<Plan, "weeks">) => p.weeks.map((w) => [w.title, ...w.items.map((i) => `- ${i}`)].join('\n')).join('\n\n')
 const total = (p: Plan) => p.weeks.reduce((s, w) => s + w.items.length, 0)
 
 export function Plans() {

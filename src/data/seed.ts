@@ -32,6 +32,7 @@ export function seed(): Db {
         // alcuni certificati scaduti o in scadenza, per vedere gli avvisi
         certExpiry: d(i === 2 ? -10 : i === 4 ? 12 : i === 6 ? 25 : 120 + i * 20),
         feeYear: i % 4 === 3 ? today.getFullYear() - 1 : today.getFullYear(),
+        ...(i % 3 !== 1 ? { sex: i % 2 ? 'F' : 'M', birthDate: `19${70 + i * 3}-0${(i % 9) + 1}-1${i % 9}`, taxCode: `RSSMRA${70 + i}A0${i}D548X`.slice(0, 16), federation: 'UISP', birthPlace: 'Ferrara' } : {}),
       },
     ]),
   )
@@ -123,6 +124,22 @@ export function seed(): Db {
           { title: 'Settimana 3', items: ["45' corsa lenta con allunghi", "3 × 8' a ritmo gara", "80' lungo lento"] },
         ],
       },
+    },
+    assigned: {
+      as1: {
+        id: 'as1',
+        memberId: 'a1',
+        title: 'Ripresa dopo la mezza',
+        goal: 'Due settimane tranquille, niente ripetute',
+        by: 'dir',
+        at: now - 86400e3,
+        done: ['0-0'],
+        weeks: [
+          { title: 'Settimana 1', items: ["30' corsa lenta", "40' corsa lenta + 4 allunghi"] },
+          { title: 'Settimana 2', items: ["45' corsa lenta", "50' collinare facile"] },
+        ],
+      },
+      as2: { id: 'as2', memberId: 'a2', title: 'Lavori per il 10 km sotto i 40', by: 'dir', at: now - 2 * 86400e3, done: [], weeks: [{ title: 'Settimana 1', items: ["10 × 400 m a 3'45\"/km", "60' lungo lento"] }] },
     },
     'plans/pl1/progress': { a1: { id: 'a1', done: ['0-0', '0-1', '0-2', '1-0'], at: now } },
     'races/r2/rides': { a3: { id: 'a3', kind: 'offro', seats: 3, from: 'Ferrara centro', at: now }, a7: { id: 'a7', kind: 'cerco', at: now } },
