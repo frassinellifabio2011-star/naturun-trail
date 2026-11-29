@@ -197,6 +197,9 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
           </div>
         )}
 
+        {/* il mio tempo, a gara fatta */}
+        {me && (r.status === 'conclusa' || (past && r.status !== 'proposta')) && <MyResult race={r} entry={mine} memberId={me.id} />}
+
         {/* chi partecipa */}
         <h3>
           <Users /> {r.status === 'conclusa' ? 'Hanno corso' : 'Partecipano'} ({entries.length})
@@ -238,7 +241,7 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
         </ul>
         {isBoard && r.status === 'conclusa' && entries.some((e) => e.result) && (
           <p className="muted small">
-            <Trophy /> Tocca "tempo" per inserire o correggere i risultati.
+            <Trophy /> Ognuno inserisce il proprio tempo; con "tempo" puoi correggerlo o inserirlo per chi non usa l'app.
           </p>
         )}
 
@@ -383,5 +386,66 @@ function RaceForm({ race, onClose }: { race?: Race | 'new'; onClose: () => void 
         </button>
       </div>
     </Sheet>
+  )
+}
+
+/** Ognuno scrive il proprio tempo (e la posizione) a gara fatta */
+function MyResult({ race, entry, memberId }: { race: Race; entry?: Entry; memberId: string }) {
+  const path = `races/${race.id}/entries`
+  const [time, setTime] = useState(entry?.result ?? '')
+  const [pos, setPos] = useState(entry?.position ?? '')
+  const [dist, setDist] = useState(entry?.distance ?? race.distances[0] ?? '')
+  const [edit, setEdit] = useState(!entry?.result)
+  useEffect(() => {
+    setTime(entry?.result ?? '')
+    setPos(entry?.position ?? '')
+    setEdit(!entry?.result)
+  }, [entry?.result, entry?.position])
+  const valid = /^\d{1,2}(:\d{2}){1,2}$/.test(time.trim())
+  const save = async () => {
+    if (!valid) return
+    const data = { result: time.trim(), position: pos.trim() || undefined, distance: dist || undefined, at: Date.now() }
+    if (entry) await updateDoc<Entry>(path, memberId, data)
+    else await setDoc<Entry>(path, { id: memberId, ...data })
+    setEdit(false)
+  }
+  if (!entry && !edit) return null
+  if (!edit && entry?.result)
+    return (
+      <div className="my-result done">
+        <Trophy />
+        <span>
+          <b>Il tuo tempo: {entry.result}</b>
+          <small>{[entry.distance, entry.position && `${entry.position}° posto`].filter(Boolean).join(' · ')}</small>
+        </span>
+        <button className="link" onClick={() => setEdit(true)}>
+          Modifica
+        </button>
+      </div>
+    )
+  return (
+    <div className="my-result">
+      <b>{entry ? 'Com’è andata? Inserisci il tuo tempo' : 'Hai corso anche tu? Aggiungi il tuo tempo'}</b>
+      <div className="two">
+        <Field label="Tempo" hint="ore:minuti:secondi, es. 1:42:10">
+          <input value={time} onChange={(e) => setTime(e.target.value)} placeholder="1:42:10" inputMode="numeric" />
+        </Field>
+        <Field label="Posizione" hint="facoltativa">
+          <input value={pos} onChange={(e) => setPos(e.target.value.replace(/\D/g, ''))} placeholder="es. 154" inputMode="numeric" />
+        </Field>
+      </div>
+      {race.distances.length > 1 && (
+        <Field label="Distanza">
+          <select value={dist} onChange={(e) => setDist(e.target.value)}>
+            {race.distances.map((d) => (
+              <option key={d}>{d}</option>
+            ))}
+          </select>
+        </Field>
+      )}
+      <button className="btn" onClick={save} disabled={!valid}>
+        <Check /> Salva il tempo
+      </button>
+    </div>
   )
 }

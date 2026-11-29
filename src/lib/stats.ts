@@ -15,9 +15,10 @@ export function seconds(t?: string) {
   return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]
 }
 export function hms(sec: number) {
+  sec = Math.round(sec) // prima si arrotonda, così 299,8 s diventa 5:00 e non 4:60
   const h = Math.floor(sec / 3600),
     m = Math.floor((sec % 3600) / 60),
-    s = Math.round(sec % 60)
+    s = sec % 60
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`
 }
 /** passo al km, es. "4:52/km" */

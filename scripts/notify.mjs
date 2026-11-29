@@ -105,6 +105,15 @@ for (const r of races) {
   }
 }
 
+// ---------- tempi da inserire: il giorno dopo la gara, a chi ha corso e non l'ha ancora scritto
+if (HOUR >= 10)
+  for (const r of races) {
+    if (r.status === 'proposta' || r.date !== addDays(TODAY, -1)) continue
+    const entries = (await db.collection(`races/${r.id}/entries`).get()).docs.map((d) => ({ ...d.data(), id: d.id }))
+    const missing = new Set(entries.filter((e) => !e.result).map((e) => e.id))
+    if (missing.size) await notify(`result-${r.id}`, missing, 'gare', 'Com’è andata?', `Inserisci il tuo tempo della ${r.title}`, '#/gare')
+  }
+
 // ---------- certificati medici
 if (HOUR >= 9)
   for (const p of priv) {

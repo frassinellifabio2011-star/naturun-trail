@@ -1869,3 +1869,32 @@ h3 {
   border-radius: var(--r);
   background: var(--surface);
 }
+
+/* --- il mio tempo --- */
+.my-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 18px 0 4px;
+  padding: 16px;
+  border-radius: var(--r);
+  border: 2px solid var(--ink);
+}
+.my-result.done {
+  flex-direction: row;
+  align-items: center;
+  border-width: 1px;
+  border-color: var(--line);
+  background: var(--surface);
+}
+.my-result.done span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.my-result.done small {
+  color: var(--muted);
+}
+.my-result .btn {
+  align-self: flex-start;
+}

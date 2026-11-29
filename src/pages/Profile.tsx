@@ -2,6 +2,7 @@ import { BarChart3, ChevronRight, LogOut, RotateCcw, Smartphone } from 'lucide-r
 import { Link } from 'react-router-dom'
 import { PushSettings } from '../components/PushSettings'
 import { forgetPush } from '../lib/push'
+import { install, isInstalled, platform, useCanInstall } from '../lib/install'
 import { isDemo, resetDemo, setDemoMode, useDocument } from '../data/store'
 import { logout } from '../lib/auth'
 import type { MemberPrivate } from '../data/types'
@@ -56,13 +57,7 @@ export function Profile() {
       <h2 className="sub">App</h2>
       <div className="settings">
         <PushSettings />
-        <div className="setting">
-          <Smartphone />
-          <span>
-            <b>Installala sul telefono</b>
-            <small>Android: menu ⋮ → "Installa app". iPhone: Condividi → "Aggiungi alla schermata Home".</small>
-          </span>
-        </div>
+        <InstallSetting />
       </div>
 
       {!isDemo && (
@@ -95,6 +90,44 @@ export function Profile() {
         </div>
       </div>
       )}
+    </div>
+  )
+}
+
+const HOW: Record<string, string> = {
+  'android-chrome': 'In Chrome: menu ⋮ in alto a destra → "Installa app" (o "Aggiungi a schermata Home").',
+  'android-samsung': 'In Samsung Internet: menu ≡ in basso → "Aggiungi pagina a" → "Schermata Home".',
+  'android-app': 'Sei dentro un\'altra app (es. WhatsApp): tocca ⋮ → "Apri in Chrome", poi menu ⋮ → "Installa app".',
+  'ios-safari': 'In Safari: tasto Condividi (quadrato con la freccia) → "Aggiungi alla schermata Home" → Aggiungi.',
+  'ios-altro': 'Su iPhone si installa solo da Safari: copia il link, aprilo in Safari, poi Condividi → "Aggiungi alla schermata Home".',
+  pc: 'In Chrome o Edge: icona di installazione nella barra degli indirizzi, oppure menu → "Installa".',
+}
+
+function InstallSetting() {
+  const can = useCanInstall()
+  if (isInstalled())
+    return (
+      <div className="setting">
+        <Smartphone />
+        <span>
+          <b>App installata</b>
+          <small>La stai usando dalla schermata Home.</small>
+        </span>
+      </div>
+    )
+  return (
+    <div className="setting">
+      <Smartphone />
+      <span>
+        <b>Installala sul telefono</b>
+        <small>{HOW[platform()]}</small>
+        {can && (
+          <button className="btn small" style={{ alignSelf: 'flex-start', marginTop: 6 }} onClick={() => install()}>
+            <Smartphone /> Installa l'app
+          </button>
+        )}
+        <small>Funziona anche senza installarla: basta aprire il link nel browser.</small>
+      </span>
     </div>
   )
 }

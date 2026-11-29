@@ -72,10 +72,11 @@ service cloud.firestore {
       // partecipazioni: ognuno la propria; iscritto/pagato/pettorale/tempo li segna il direttivo
       match /entries/{memberId} {
         allow read: if active();
+        // l'atleta può scrivere solo distanza, tempo e posizione: mai iscritto/pagato/pettorale
         allow create: if board() || (active() && memberId == myMember()
-          && request.resource.data.keys().hasOnly(['id', 'distance', 'at']));
+          && request.resource.data.keys().hasOnly(['id', 'distance', 'at', 'result', 'position']));
         allow update: if board() || (active() && memberId == myMember()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['distance', 'at']));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['distance', 'at', 'result', 'position']));
         allow delete: if board() || (active() && memberId == myMember());
       }
       match /comments/{commentId} {
