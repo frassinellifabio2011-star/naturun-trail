@@ -13,7 +13,7 @@ const TYPES = ['lungo lento', 'collinare', 'trail', 'ripetute', 'altro'] as cons
 
 export function Trainings() {
   const all = useSessions(3)
-  const { isBoard } = useMe()
+  const { isCoach } = useMe()
   const [tab, setTab] = useState<'settimanale' | 'weekend' | 'perme'>(() => ([0, 5, 6].includes(new Date().getDay()) ? 'weekend' : 'settimanale'))
   const [open, setOpen] = useState<Session>()
   const [form, setForm] = useState<Session | 'new'>()
@@ -34,14 +34,14 @@ export function Trainings() {
           Weekend
         </button>
         <button role="tab" className={tab === 'perme' ? 'on' : ''} onClick={() => setTab('perme')}>
-          {isBoard ? 'Personali' : 'Per me'}
+          {isCoach ? 'Personali' : 'Per me'}
         </button>
       </div>
       {tab === 'perme' && <PersonalTab />}
       {tab !== 'perme' && (
         <>
       {tab === 'weekend' && <p className="intro">Uscite collettive in base alle gare in programma: lungo lento, collinare, trail.</p>}
-      {tab === 'settimanale' && isBoard && (
+      {tab === 'settimanale' && isCoach && (
         <button className="link right" onClick={() => setFixed(true)}>
           <Settings2 /> Allenamenti fissi
         </button>
@@ -49,14 +49,14 @@ export function Trainings() {
       <div className="session-list">
         {list.length === 0 && (
           <Empty title={tab === 'weekend' ? 'Nessuna uscita in programma' : 'Nessun allenamento'}>
-            {tab === 'weekend' && isBoard ? 'Aggiungi la prossima uscita con il pulsante in basso.' : 'Torna a dare un’occhiata più avanti.'}
+            {tab === 'weekend' && isCoach ? 'Aggiungi la prossima uscita con il pulsante in basso.' : 'Torna a dare un’occhiata più avanti.'}
           </Empty>
         )}
         {list.map((s) => (
           <SessionCard key={s.id} s={s} onOpen={() => setOpen(s)} />
         ))}
       </div>
-      {isBoard && tab === 'weekend' && (
+      {isCoach && tab === 'weekend' && (
         <Fab onClick={() => setForm('new')}>
           <Plus /> Nuova uscita
         </Fab>
@@ -143,7 +143,7 @@ function SessionCard({ s, onOpen }: { s: Session; onOpen: () => void }) {
 }
 
 function SessionSheet({ s, open, onClose, onEdit }: { s?: Session; open: boolean; onClose: () => void; onEdit: (s: Session) => void }) {
-  const { isBoard } = useMe()
+  const { isCoach } = useMe()
   const name = useNames()
   const { yes, no } = useAttendance(s?.id ?? '-')
   const last = useRef(s)
@@ -204,7 +204,7 @@ function SessionSheet({ s, open, onClose, onEdit }: { s?: Session; open: boolean
             Non ci sono: {no.map((a) => name(a.id)).join(', ')}
           </p>
         )}
-        {isBoard && (
+        {isCoach && (
           <div className="board-actions">
             <button
               className="btn ghost"

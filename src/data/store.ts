@@ -46,7 +46,7 @@ function failed(e: unknown): never {
 
 // ---------------------------------------------------------------- prova (sul dispositivo)
 type Db = Record<string, Record<string, Doc>>
-const KEY = 'naturun-demo-v4'
+const KEY = 'naturun-demo-v6'
 let db: Db = isDemo ? loadDemo() : {}
 const demoListeners = new Set<() => void>()
 let version = 0
@@ -249,6 +249,7 @@ const SUB: Record<string, string[]> = {
   sessions: ['attendance', 'comments', 'rides'],
   polls: ['votes'],
   plans: ['progress'],
+  files: ['chunks'],
 }
 export async function deleteDoc(path: string, id: string) {
   if (isDemo) {
@@ -265,6 +266,13 @@ export async function deleteDoc(path: string, id: string) {
       for (const d of snap?.docs ?? []) await fsDelete(d.ref)
     }
   await fsDelete(doc(fdb, path, id)).catch(failed)
+}
+
+/** Legge una volta tutti i documenti di una raccolta (senza restare in ascolto) */
+export async function fetchCol<T>(path: string): Promise<T[]> {
+  if (isDemo) return Object.values(db[path] ?? {}) as unknown as T[]
+  const snap = await fsGetDocs(collection(fdb, path))
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }) as T)
 }
 
 /** Più scritture insieme: o vanno tutte o nessuna */

@@ -13,6 +13,7 @@ import { Trainings } from './pages/Trainings'
 import { Stats } from './pages/Stats'
 import { Club, newsSeenAt } from './pages/Club'
 import { Plans } from './pages/Plans'
+import { Knowledge } from './pages/Knowledge'
 import { useCol } from './data/store'
 import type { News } from './data/types'
 
@@ -62,6 +63,7 @@ function Inner({ isBoard, name }: { isBoard: boolean; name: string }) {
           <Route path="/statistiche" element={<Stats />} />
           <Route path="/club" element={<Club />} />
           <Route path="/programmi" element={<Plans />} />
+          <Route path="/approfondimenti" element={<Knowledge />} />
           {isBoard && <Route path="/bacheca" element={<Board />} />}
           {isBoard && <Route path="/atleti" element={<Athletes />} />}
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -17,13 +17,16 @@ service cloud.firestore {
     function userPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
     function me() { return get(userPath()).data; }
     function active() { return signedIn() && exists(userPath()) && me().status == 'attivo'; }
-    function board() { return active() && me().role == 'direttivo'; }
+    // direttivo e allenatori hanno gli stessi poteri
+    function staffRole(r) { return r == 'direttivo' || r == 'allenatore'; }
+    function board() { return active() && staffRole(me().role); }
+    function coach() { return board(); }
     function myMember() { return me().memberId; }
     // nelle scritture di gruppo (prima configurazione): com'è il profilo DOPO la scrittura
     function boardAfter() {
       return signedIn() && existsAfter(userPath())
         && getAfter(userPath()).data.status == 'attivo'
-        && getAfter(userPath()).data.role == 'direttivo';
+        && staffRole(getAfter(userPath()).data.role);
     }
     function clubPath() { return /databases/$(database)/documents/meta/club; }
 
@@ -98,15 +101,15 @@ service cloud.firestore {
     // Allenamenti fissi e sedute
     match /templates/{id} {
       allow read: if active();
-      allow write: if boardAfter();
+      allow write: if boardAfter() || coach();
     }
     match /sessions/{sessionId} {
       allow read: if active();
-      allow write: if board();
+      allow write: if coach();
 
       match /attendance/{memberId} {
         allow read: if active();
-        allow write: if board() || (active() && memberId == myMember());
+        allow write: if coach() || (active() && memberId == myMember());
       }
       match /comments/{commentId} {
         allow read: if active();
@@ -137,19 +140,33 @@ service cloud.firestore {
     // Programmi di allenamento: li scrive il direttivo, ognuno segna le proprie sedute
     match /plans/{id} {
       allow read: if active();
-      allow write: if board();
+      allow write: if coach();
       match /progress/{memberId} {
         allow read: if active();
-        allow write: if board() || (active() && memberId == myMember());
+        allow write: if coach() || (active() && memberId == myMember());
+      }
+    }
+
+    // Approfondimenti (tecnica, alimentazione…) e i loro PDF, salvati a pezzi
+    match /articles/{id} {
+      allow read: if active();
+      allow write: if coach();
+    }
+    match /files/{id} {
+      allow read: if active();
+      allow write: if coach();
+      match /chunks/{n} {
+        allow read: if active();
+        allow write: if coach();
       }
     }
 
     // Allenamenti personalizzati: li assegna il direttivo, li vede solo l'atleta interessato,
     // che può solo segnare le sedute fatte e lasciare una nota
     match /assigned/{id} {
-      allow read: if board() || (active() && resource.data.memberId == myMember());
-      allow create, delete: if board();
-      allow update: if board() || (active() && resource.data.memberId == myMember()
+      allow read: if coach() || (active() && resource.data.memberId == myMember());
+      allow create, delete: if coach();
+      allow update: if coach() || (active() && resource.data.memberId == myMember()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'feedback', 'updatedAt']));
     }
 

@@ -26,7 +26,7 @@ const total = (p: Plan) => p.weeks.reduce((s, w) => s + w.items.length, 0)
 
 export function Plans() {
   const plans = useCol<Plan>('plans').sort((a, b) => b.at - a.at)
-  const { isBoard } = useMe()
+  const { isCoach } = useMe()
   const navigate = useNavigate()
   const [open, setOpen] = useState<string>()
   const [form, setForm] = useState<Plan | 'new'>()
@@ -39,13 +39,13 @@ export function Plans() {
         <h1>Programmi</h1>
       </header>
       <p className="intro">Schede di allenamento preparate dal direttivo: segna le sedute che fai e tieni il conto dei progressi.</p>
-      {plans.length === 0 && <Empty title="Nessun programma">{isBoard ? 'Crea il primo con il pulsante in basso.' : 'Il direttivo non ne ha ancora pubblicati.'}</Empty>}
+      {plans.length === 0 && <Empty title="Nessun programma">{isCoach ? 'Crea il primo con il pulsante in basso.' : 'Gli allenatori non ne hanno ancora pubblicati.'}</Empty>}
       <div className="plan-list">
         {plans.map((p) => (
           <PlanCard key={p.id} plan={p} onOpen={() => setOpen(p.id)} />
         ))}
       </div>
-      {isBoard && (
+      {isCoach && (
         <Fab onClick={() => setForm('new')}>
           <Plus /> Nuovo programma
         </Fab>
@@ -87,7 +87,7 @@ function PlanCard({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
 function PlanSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; onEdit: (p: Plan) => void }) {
   const plan = useDocument<Plan>('plans', id)
   const followers = useCol<PlanProgress>(id ? `plans/${id}/progress` : undefined)
-  const { me, isBoard } = useMe()
+  const { me, isCoach } = useMe()
   const name = useNames()
   const prog = useMyProgress(id)
   const last = useRef(plan)
@@ -142,7 +142,7 @@ function PlanSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
               .join(', ') || 'nessuno ancora'}
           </p>
         )}
-        {isBoard && (
+        {isCoach && (
           <div className="board-actions">
             <button className="btn ghost" onClick={() => onEdit(p)}>
               <Pencil /> Modifica

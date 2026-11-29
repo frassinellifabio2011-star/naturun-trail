@@ -9,7 +9,7 @@ import { Check } from 'lucide-react'
 import { install, isInstalled, platform, useCanInstall } from '../lib/install'
 import { isDemo, resetDemo, setDemoMode, useDocument } from '../data/store'
 import { logout } from '../lib/auth'
-import type { MemberPrivate } from '../data/types'
+import { ROLE_LABEL, type MemberPrivate } from '../data/types'
 import { setMe, useMe } from '../lib/session'
 import { Avatar } from '../components/ui'
 import { certState } from './Athletes'
@@ -29,7 +29,7 @@ export function Profile() {
         <Avatar name={me.name} size={64} />
         <div>
           <b>{me.name}</b>
-          <small>{me.role === 'direttivo' ? 'Direttivo' : 'Atleta'}</small>
+          <small>{ROLE_LABEL[me.role]}</small>
         </div>
       </div>
       <ul className="facts">

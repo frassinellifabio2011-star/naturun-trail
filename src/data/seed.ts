@@ -8,7 +8,7 @@ export function seed(): Db {
   const now = Date.now()
   const today = new Date()
   const d = (n: number) => iso(addDays(today, n))
-  const people: [string, string, 'direttivo' | 'atleta'][] = [
+  const people: [string, string, 'direttivo' | 'allenatore' | 'atleta'][] = [
     ['dir', 'Direttivo (prova)', 'direttivo'],
     ['a1', 'Giulia Bianchi', 'atleta'],
     ['a2', 'Marco Rossi', 'atleta'],
@@ -19,6 +19,7 @@ export function seed(): Db {
     ['a7', 'Chiara Villa', 'atleta'],
     ['a8', 'Davide Serra', 'atleta'],
     ['a9', 'Anna Marchi', 'atleta'],
+    ['coach', 'Allenatore (prova)', 'allenatore'],
   ]
   const members = Object.fromEntries(people.map(([id, name, role]) => [id, { id, name, role, createdAt: now }]))
   const priv = Object.fromEntries(
@@ -140,6 +141,25 @@ export function seed(): Db {
         ],
       },
       as2: { id: 'as2', memberId: 'a2', title: 'Lavori per il 10 km sotto i 40', by: 'dir', at: now - 2 * 86400e3, done: [], weeks: [{ title: 'Settimana 1', items: ["10 × 400 m a 3'45\"/km", "60' lungo lento"] }] },
+    },
+    articles: {
+      ar1: {
+        id: 'ar1',
+        title: 'Cosa mangiare prima di una mezza maratona',
+        category: 'alimentazione',
+        text: 'La sera prima: un piatto di pasta o riso, niente fritti e verdure crude in quantità.\n\nLa mattina: colazione almeno 2 ore e mezza prima della partenza, con carboidrati facili (fette biscottate, marmellata, banana) e poca fibra.\n\nDurante: acqua ai ristori; un gel verso il 12° km se ci sei abituato. Mai provare cose nuove il giorno della gara.',
+        links: [{ label: 'Idratazione nella corsa (video)', url: 'https://www.youtube.com/results?search_query=idratazione+corsa' }],
+        by: 'coach',
+        at: now - 2 * 86400e3,
+      },
+      ar2: {
+        id: 'ar2',
+        title: 'Esercizi di tecnica: skip e calciata',
+        category: 'tecnica',
+        text: 'Skip basso, skip alto e calciata dietro: 2 × 20 m ciascuno, recupero camminando. Busto dritto, braccia che lavorano, appoggio sull’avampiede.',
+        by: 'coach',
+        at: now - 6 * 86400e3,
+      },
     },
     'plans/pl1/progress': { a1: { id: 'a1', done: ['0-0', '0-1', '0-2', '1-0'], at: now } },
     'races/r2/rides': { a3: { id: 'a3', kind: 'offro', seats: 3, from: 'Ferrara centro', at: now }, a7: { id: 'a7', kind: 'cerco', at: now } },

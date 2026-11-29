@@ -15,7 +15,7 @@ export function certState(p?: MemberPrivate) {
   return { cls: 'ok', text: `certificato fino al ${longDate(p.certExpiry).replace(/^\S+ /, '')}` }
 }
 
-type Filter = 'tutti' | 'certificato' | 'quota' | 'direttivo'
+type Filter = 'tutti' | 'certificato' | 'quota' | 'staff'
 
 /** Anagrafica: solo il direttivo vede contatti, certificati e quote */
 export function Athletes() {
@@ -32,7 +32,7 @@ export function Athletes() {
   const list = members.filter(
     (m) =>
       m.name.toLowerCase().includes(q.toLowerCase()) &&
-      (filter === 'tutti' || (filter === 'certificato' && certIssue(m)) || (filter === 'quota' && feeIssue(m)) || (filter === 'direttivo' && m.role === 'direttivo')),
+      (filter === 'tutti' || (filter === 'certificato' && certIssue(m)) || (filter === 'quota' && feeIssue(m)) || (filter === 'staff' && m.role !== 'atleta')),
   )
   const count = { certificato: members.filter(certIssue).length, quota: members.filter(feeIssue).length }
 
@@ -48,9 +48,9 @@ export function Athletes() {
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nome" />
       </label>
       <div className="chips-pick scroll">
-        {(['tutti', 'certificato', 'quota', 'direttivo'] as Filter[]).map((f) => (
+        {(['tutti', 'certificato', 'quota', 'staff'] as Filter[]).map((f) => (
           <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)}>
-            {f === 'tutti' ? 'Tutti' : f === 'certificato' ? `Certificato da sistemare · ${count.certificato}` : f === 'quota' ? `Quota ${year} da pagare · ${count.quota}` : 'Direttivo'}
+            {f === 'tutti' ? 'Tutti' : f === 'certificato' ? `Certificato da sistemare · ${count.certificato}` : f === 'quota' ? `Quota ${year} da pagare · ${count.quota}` : 'Direttivo e allenatori'}
           </button>
         ))}
       </div>
@@ -66,7 +66,7 @@ export function Athletes() {
                 <span className="ath-main">
                   <b>
                     {m.name}
-                    {m.role === 'direttivo' && <i className="role">direttivo</i>}
+                    {m.role !== 'atleta' && <i className="role">{m.role}</i>}
                   </b>
                   <small className={`cert ${c.cls}`}>
                     {c.cls !== 'ok' && <AlertTriangle />}
@@ -139,6 +139,7 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
           <Field label="Ruolo">
             <select value={f.role} onChange={set('role')} disabled={m?.id === me?.id} title={m?.id === me?.id ? 'Il tuo ruolo lo cambia un altro del direttivo' : undefined}>
               <option value="atleta">Atleta</option>
+              <option value="allenatore">Allenatore</option>
               <option value="direttivo">Direttivo</option>
             </select>
           </Field>

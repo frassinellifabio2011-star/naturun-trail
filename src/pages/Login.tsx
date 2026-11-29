@@ -193,7 +193,7 @@ function GoogleMark() {
 /** Modalità prova: si sceglie chi essere */
 function DemoLogin() {
   const { members } = useMe()
-  const board = members.filter((m) => m.role === 'direttivo')
+  const board = members.filter((m) => m.role !== 'atleta')
   const athletes = members.filter((m) => m.role === 'atleta').sort((a, b) => a.name.localeCompare(b.name))
   const pick = (id: string) => {
     location.hash = '#/'
@@ -202,7 +202,7 @@ function DemoLogin() {
   return (
     <Frame>
       <p className="demo-tag">Modalità prova · scegli chi vuoi essere</p>
-      <h2>Direttivo</h2>
+      <h2>Direttivo e allenatori</h2>
       {board.map((m) => (
         <button key={m.id} className="who" onClick={() => pick(m.id)}>
           <Avatar name={m.name} size={36} />

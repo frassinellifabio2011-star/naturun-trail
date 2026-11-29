@@ -1,4 +1,4 @@
-import { BarChart3, Check, ChevronRight, ClipboardList, KanbanSquare, Megaphone, Pin, Plus, Trash2, Trophy, Vote as VoteIcon } from 'lucide-react'
+import { BarChart3, BookOpen, Check, ChevronRight, ClipboardList, KanbanSquare, Megaphone, Pin, Plus, Trash2, Trophy, Vote as VoteIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { deleteDoc, newId, setDoc, updateDoc, useCol, useGroup } from '../data/store'
@@ -34,6 +34,14 @@ export function Club() {
           <span>
             <b>Programmi di allenamento</b>
             <small>Schede per obiettivo</small>
+          </span>
+          <ChevronRight />
+        </Link>
+        <Link to="/approfondimenti">
+          <BookOpen />
+          <span>
+            <b>Approfondimenti</b>
+            <small>Tecnica, alimentazione: testi, PDF e link</small>
           </span>
           <ChevronRight />
         </Link>

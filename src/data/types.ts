@@ -1,6 +1,7 @@
 // Modello dei dati: stessa forma che avranno le raccolte su Firebase (Firestore).
 
-export type Role = 'direttivo' | 'atleta'
+export type Role = 'direttivo' | 'allenatore' | 'atleta'
+export const ROLE_LABEL: Record<Role, string> = { direttivo: 'Direttivo', allenatore: 'Allenatore', atleta: 'Atleta' }
 
 /** Visibile a tutti: solo nome e ruolo */
 export interface Member {
@@ -203,4 +204,27 @@ export interface Assigned {
   done?: string[] // sedute fatte, "settimana-seduta"
   feedback?: string // nota dell'atleta per l'allenatore
   updatedAt?: number
+}
+
+/** Approfondimento tecnico o sull'alimentazione (articles/{id}) */
+export interface Article {
+  id: string
+  title: string
+  category: 'tecnica' | 'alimentazione' | 'altro'
+  text?: string
+  links?: { label: string; url: string }[]
+  files?: { id: string; name: string; size: number }[]
+  by: string
+  at: number
+}
+
+/** File (PDF) salvato nel database a pezzi: files/{id} + files/{id}/chunks/{n} */
+export interface FileMeta {
+  id: string
+  name: string
+  size: number
+  type: string
+  chunks: number
+  by: string
+  at: number
 }

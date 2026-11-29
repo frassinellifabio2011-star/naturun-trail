@@ -41,13 +41,14 @@ const nice = (iso) => `${WD[weekday(iso)]} ${Number(iso.slice(8))} ${MO[Number(i
 
 // ---------- dati
 const all = async (path) => (await db.collection(path).get()).docs.map((d) => ({ ...d.data(), id: d.id }))
-const [users, members, priv, tokens, races, templates, sessions, logDocs, news, polls, assigned] = await Promise.all(
-  ['users', 'members', 'members_private', 'tokens', 'races', 'templates', 'sessions', 'notify_log', 'news', 'polls', 'assigned'].map(all),
+const [users, members, priv, tokens, races, templates, sessions, logDocs, news, polls, assigned, articles] = await Promise.all(
+  ['users', 'members', 'members_private', 'tokens', 'races', 'templates', 'sessions', 'notify_log', 'news', 'polls', 'assigned', 'articles'].map(all),
 )
 const sent = new Set(logDocs.map((d) => d.id))
 const firstRun = logDocs.length === 0 // la prima volta si segna tutto come già mandato, senza disturbare
 const activeMembers = new Set(users.filter((u) => u.status === 'attivo' && u.memberId).map((u) => u.memberId))
-const board = new Set(users.filter((u) => u.status === 'attivo' && u.role === 'direttivo' && u.memberId).map((u) => u.memberId))
+// direttivo e allenatori
+const board = new Set(users.filter((u) => u.status === 'attivo' && (u.role === 'direttivo' || u.role === 'allenatore') && u.memberId).map((u) => u.memberId))
 const nameOf = new Map(members.map((m) => [m.id, m.name]))
 console.log(`Ora italiana ${TODAY} ${HOUR}:00 · ${activeMembers.size} membri attivi · ${tokens.length} telefoni iscritti${firstRun ? ' · primo giro' : ''}`)
 console.log(`Nel database: ${races.length} gare, ${news.length} avvisi, ${polls.length} sondaggi`)
@@ -119,6 +120,9 @@ if (HOUR >= 10)
 const recent = (t) => Date.now() - t < 2 * 86400e3
 for (const n of news) if (recent(n.at)) await notify(`news-${n.id}`, activeMembers, 'avvisi', n.title, n.text.slice(0, 160), '#/club')
 for (const p of polls) if (recent(p.at)) await notify(`poll-${p.id}`, activeMembers, 'avvisi', 'Nuovo sondaggio', p.question, '#/club')
+
+for (const a of articles)
+  if (recent(a.at)) await notify(`article-${a.id}`, activeMembers, 'avvisi', 'Nuovo approfondimento', `${a.title} (${a.category === 'alimentazione' ? 'alimentazione' : a.category === 'tecnica' ? 'tecnica' : 'da leggere'})`, '#/approfondimenti')
 
 // allenamenti personalizzati: solo all'atleta a cui sono assegnati
 for (const a of assigned)

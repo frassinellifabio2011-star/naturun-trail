@@ -12,13 +12,13 @@ const pct = (a: Assigned) => Math.round(((a.done?.length ?? 0) / Math.max(1, tot
 
 /** Scheda "Per me": gli allenamenti che l'allenatore ha assegnato a te (o, per il direttivo, a tutti) */
 export function PersonalTab() {
-  const { me, isBoard } = useMe()
+  const { me, isCoach } = useMe()
   const mine = useWhere<Assigned>('assigned', 'memberId', me?.id)
-  const all = useCol<Assigned>(isBoard ? 'assigned' : undefined)
+  const all = useCol<Assigned>(isCoach ? 'assigned' : undefined)
   const name = useNames()
   const [open, setOpen] = useState<string>()
   const [form, setForm] = useState(false)
-  const list = isBoard ? all : mine
+  const list = isCoach ? all : mine
   const current = list.find((a) => a.id === open)
   // direttivo: raggruppati per atleta
   const groups = new Map<string, Assigned[]>()
@@ -27,12 +27,12 @@ export function PersonalTab() {
   return (
     <>
       <p className="intro">
-        {isBoard ? 'Programmi assegnati ai singoli atleti: ognuno vede solo i propri.' : 'Gli allenamenti che l’allenatore ha preparato apposta per te.'}
+        {isCoach ? 'Programmi assegnati ai singoli atleti: ognuno vede solo i propri.' : 'Gli allenamenti che l’allenatore ha preparato apposta per te.'}
       </p>
-      {list.length === 0 && <Empty title="Nessun allenamento personalizzato">{isBoard ? 'Assegnane uno con il pulsante in basso.' : 'Quando l’allenatore te ne assegna uno, lo trovi qui.'}</Empty>}
+      {list.length === 0 && <Empty title="Nessun allenamento personalizzato">{isCoach ? 'Assegnane uno con il pulsante in basso.' : 'Quando l’allenatore te ne assegna uno, lo trovi qui.'}</Empty>}
       {[...groups.entries()].map(([memberId, items]) => (
         <section key={memberId} className="personal-group">
-          {isBoard && (
+          {isCoach && (
             <h3 className="who-head">
               <Avatar name={name(memberId)} size={26} /> {name(memberId)}
             </h3>
@@ -55,7 +55,7 @@ export function PersonalTab() {
           ))}
         </section>
       ))}
-      {isBoard && (
+      {isCoach && (
         <Fab onClick={() => setForm(true)}>
           <Plus /> Assegna allenamento
         </Fab>
@@ -67,7 +67,7 @@ export function PersonalTab() {
 }
 
 function AssignedSheet({ a, open, onClose }: { a?: Assigned; open: boolean; onClose: () => void }) {
-  const { me, isBoard } = useMe()
+  const { me, isCoach } = useMe()
   const name = useNames()
   const last = useRef(a)
   if (a) last.current = a
@@ -75,7 +75,7 @@ function AssignedSheet({ a, open, onClose }: { a?: Assigned; open: boolean; onCl
   const [note, setNote] = useState('')
   useEffect(() => setNote(x?.feedback ?? ''), [x?.id, x?.feedback])
   if (!x) return null
-  const mineToTick = x.memberId === me?.id || isBoard
+  const mineToTick = x.memberId === me?.id || isCoach
   const done = new Set(x.done ?? [])
   const toggle = (key: string) => {
     const next = new Set(done)
@@ -127,7 +127,7 @@ function AssignedSheet({ a, open, onClose }: { a?: Assigned; open: boolean; onCl
         ) : (
           <p className="notes">{x.feedback || <span className="muted">Nessuna nota dall'atleta.</span>}</p>
         )}
-        {isBoard && (
+        {isCoach && (
           <div className="board-actions">
             <button
               className="btn ghost danger"
