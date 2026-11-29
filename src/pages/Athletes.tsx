@@ -4,6 +4,7 @@ import { deleteDoc, isDemo, newId, runBatch, setDoc, updateDoc, useCol, useDocum
 import type { AppUser, Member, MemberPrivate, Role } from '../data/types'
 import { daysFrom, longDate, relDays } from '../lib/dates'
 import { Avatar, Empty, Fab, Field, Sheet } from '../components/ui'
+import { useMe } from '../lib/session'
 
 export function certState(p?: MemberPrivate) {
   if (!p?.certExpiry) return { cls: 'warn', text: 'certificato mancante' }
@@ -86,6 +87,7 @@ export function Athletes() {
 }
 
 function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => void }) {
+  const { me } = useMe()
   const members = useCol<Member>('members')
   const isNew = id === 'new'
   const m = isNew ? undefined : members.find((x) => x.id === id)
@@ -128,7 +130,7 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
         </Field>
         <div className="two">
           <Field label="Ruolo">
-            <select value={f.role} onChange={set('role')}>
+            <select value={f.role} onChange={set('role')} disabled={m?.id === me?.id} title={m?.id === me?.id ? 'Il tuo ruolo lo cambia un altro del direttivo' : undefined}>
               <option value="atleta">Atleta</option>
               <option value="direttivo">Direttivo</option>
             </select>
@@ -185,7 +187,7 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
         <button className="btn big" onClick={save} disabled={!f.name.trim()}>
           <Check /> Salva
         </button>
-        {m && (
+        {m && m.id !== me?.id && (
           <button
             className="link danger"
             onClick={() => {
