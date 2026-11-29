@@ -1,0 +1,387 @@
+import { Check, ChevronRight, Clock, ExternalLink, MapPin, Pencil, Plus, Trash2, Trophy, Users } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { deleteDoc, newId, setDoc, updateDoc, useCol, useDocument } from '../data/store'
+import { RACE_COLUMNS, type Entry, type Race, type RaceStatus } from '../data/types'
+import { dayNum, daysFrom, longDate, month, relDays, today, weekday } from '../lib/dates'
+import { useMe, useNames } from '../lib/session'
+import { Avatar, Comments, Fab, Field, Sheet } from '../components/ui'
+
+export function Races() {
+  const races = useCol<Race>('races')
+  const { me, isBoard } = useMe()
+  const [open, setOpen] = useState<string>()
+  const [form, setForm] = useState<Race | 'new'>()
+  const [col, setCol] = useState(1) // su telefono si parte da "Iscrizioni aperte"
+  const scroller = useRef<HTMLDivElement>(null)
+
+  // le gare passate restano in "Concluse"; le proposte e le aperte in ordine di data
+  const byStatus = (s: RaceStatus) =>
+    races.filter((r) => r.status === s).sort((a, b) => (s === 'conclusa' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date)))
+
+  const go = (i: number) => {
+    setCol(i)
+    const el = scroller.current?.children[i] as HTMLElement | undefined
+    el?.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' })
+  }
+  useEffect(() => {
+    const el = scroller.current?.children[1] as HTMLElement | undefined
+    if (el && scroller.current) scroller.current.scrollLeft = el.offsetLeft - 16
+  }, [])
+  const onScroll = () => {
+    const s = scroller.current
+    if (!s) return
+    const w = (s.children[0] as HTMLElement)?.offsetWidth ?? 1
+    setCol(Math.round(s.scrollLeft / (w + 12)))
+  }
+
+  return (
+    <div className="page board-page">
+      <header className="page-head">
+        <h1>Gare</h1>
+      </header>
+      <div className="col-tabs" role="tablist">
+        {RACE_COLUMNS.map((c, i) => (
+          <button key={c.status} role="tab" className={col === i ? 'on' : ''} onClick={() => go(i)}>
+            {c.title}
+            <span>{byStatus(c.status).length}</span>
+          </button>
+        ))}
+      </div>
+      <div className="columns" ref={scroller} onScroll={onScroll}>
+        {RACE_COLUMNS.map((c) => {
+          const list = byStatus(c.status)
+          return (
+            <section key={c.status} className="column">
+              <header>
+                <h2>{c.title}</h2>
+                <small>{c.hint}</small>
+              </header>
+              <div className="column-body">
+                {list.length === 0 && <p className="column-empty">Nessuna gara</p>}
+                {list.map((r) => (
+                  <RaceCard key={r.id} race={r} meId={me?.id} onOpen={() => setOpen(r.id)} />
+                ))}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+      <Fab onClick={() => setForm('new')}>
+        <Plus />
+        {isBoard ? 'Nuova gara' : 'Proponi una gara'}
+      </Fab>
+      <RaceSheet id={open} onClose={() => setOpen(undefined)} onEdit={(r) => setForm(r)} />
+      <RaceForm race={form} onClose={() => setForm(undefined)} />
+    </div>
+  )
+}
+
+function RaceCard({ race, meId, onOpen }: { race: Race; meId?: string; onOpen: () => void }) {
+  const entries = useCol<Entry>(`races/${race.id}/entries`)
+  const name = useNames()
+  const mine = entries.some((e) => e.id === meId)
+  const closing = race.closesAt && race.status === 'aperta' ? daysFrom(race.closesAt) : undefined
+  return (
+    <button className={`race-card k-${race.kind}`} onClick={onOpen}>
+      <span className="race-date">
+        <small>{weekday(race.date)}</small>
+        <b>{dayNum(race.date)}</b>
+        <small>{month(race.date)}</small>
+      </span>
+      <span className="race-main">
+        <b>{race.title}</b>
+        <span className="race-meta">
+          <MapPin /> {race.place}
+        </span>
+        <span className="race-chips">
+          {race.distances.map((d) => (
+            <i key={d}>{d}</i>
+          ))}
+          {race.kind === 'trail' && <i className="alt">trail</i>}
+        </span>
+        <span className="race-foot">
+          <span className="faces">
+            {entries.slice(0, 4).map((e) => (
+              <Avatar key={e.id} name={name(e.id)} size={22} />
+            ))}
+            <small>{entries.length ? `${entries.length} ${race.status === 'conclusa' ? 'hanno corso' : 'partecipano'}` : 'nessuno ancora'}</small>
+          </span>
+          {mine && (
+            <span className="tag on">
+              <Check /> ci sei
+            </span>
+          )}
+          {closing != null && closing >= 0 && closing <= 7 && <span className="tag warn">chiude {relDays(race.closesAt!)}</span>}
+        </span>
+      </span>
+    </button>
+  )
+}
+
+const NEXT: Partial<Record<RaceStatus, { to: RaceStatus; label: string }>> = {
+  proposta: { to: 'aperta', label: 'Approva: apri le adesioni' },
+  aperta: { to: 'chiusa', label: 'Chiudi: iscrizioni fatte' },
+  chiusa: { to: 'conclusa', label: 'Segna come conclusa' },
+}
+
+function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; onEdit: (r: Race) => void }) {
+  const race = useDocument<Race>('races', id)
+  const entries = useCol<Entry>(id ? `races/${id}/entries` : undefined)
+  const { me, isBoard } = useMe()
+  const name = useNames()
+  const last = useRef(race)
+  if (race) last.current = race
+  const r = race ?? last.current
+  if (!r) return null
+  const path = `races/${r.id}/entries`
+  const mine = entries.find((e) => e.id === me?.id)
+  const past = daysFrom(r.date) < 0
+  const canJoin = r.status === 'proposta' || r.status === 'aperta'
+  const sorted = [...entries].sort((a, b) => name(a.id).localeCompare(name(b.id)))
+
+  const join = (distance?: string) => me && setDoc<Entry>(path, { id: me.id, distance: distance ?? r.distances[0], at: Date.now() })
+
+  return (
+    <Sheet open={!!id} onClose={onClose} title={r.title} wide>
+      <div className="race-detail">
+        <p className="lead">
+          <Clock /> {longDate(r.date)}
+          {r.time ? ` · ${r.time}` : ''} <span className="muted">({relDays(r.date)})</span>
+        </p>
+        <p className="lead">
+          <MapPin /> {r.place}
+        </p>
+        <div className="race-chips big">
+          {r.distances.map((d) => (
+            <i key={d}>{d}</i>
+          ))}
+          {r.fee && <i className="alt">{r.fee}</i>}
+        </div>
+        {r.closesAt && r.status !== 'conclusa' && (
+          <p className={`notice ${daysFrom(r.closesAt) <= 3 ? 'warn' : ''}`}>
+            Iscrizioni entro {longDate(r.closesAt)} ({relDays(r.closesAt)})
+          </p>
+        )}
+        {r.status === 'proposta' && <p className="notice">Proposta da {name(r.proposedBy)}: il direttivo deve ancora approvarla. Intanto puoi dire se ti interessa.</p>}
+        {r.notes && <p className="notes">{r.notes}</p>}
+        {r.url && (
+          <a className="btn ghost" href={r.url} target="_blank" rel="noreferrer">
+            <ExternalLink /> Sito della gara
+          </a>
+        )}
+
+        {/* la mia partecipazione */}
+        {canJoin && me && (
+          <div className="join">
+            {mine ? (
+              <>
+                <p className="join-state">
+                  <Check /> Partecipi{r.distances.length > 1 ? ' alla' : ''}
+                  {r.distances.length > 1 && (
+                    <select value={mine.distance} onChange={(e) => updateDoc<Entry>(path, me.id, { distance: e.target.value })}>
+                      {r.distances.map((d) => (
+                        <option key={d}>{d}</option>
+                      ))}
+                    </select>
+                  )}
+                </p>
+                <button className="btn ghost" onClick={() => deleteDoc(path, me.id)}>
+                  Non partecipo più
+                </button>
+              </>
+            ) : (
+              <button className="btn big" onClick={() => join()}>
+                <Check /> Partecipo
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* chi partecipa */}
+        <h3>
+          <Users /> {r.status === 'conclusa' ? 'Hanno corso' : 'Partecipano'} ({entries.length})
+        </h3>
+        {entries.length === 0 && <p className="muted">Ancora nessuno.</p>}
+        <ul className="entries">
+          {sorted.map((e) => (
+            <li key={e.id}>
+              <Avatar name={name(e.id)} size={30} />
+              <span className="entry-main">
+                <b>{name(e.id)}</b>
+                <small>
+                  {[e.distance, e.bib && `pettorale ${e.bib}`, e.result && `tempo ${e.result}`, e.position && `${e.position}°`].filter(Boolean).join(' · ') || '—'}
+                </small>
+              </span>
+              {isBoard && r.status !== 'proposta' && (
+                <span className="entry-flags">
+                  <button className={`flag ${e.registered ? 'on' : ''}`} onClick={() => updateDoc<Entry>(path, e.id, { registered: !e.registered })}>
+                    iscritto
+                  </button>
+                  <button className={`flag ${e.paid ? 'on' : ''}`} onClick={() => updateDoc<Entry>(path, e.id, { paid: !e.paid })}>
+                    pagato
+                  </button>
+                  <button
+                    className="flag"
+                    onClick={() => {
+                      const v = prompt(r.status === 'conclusa' || past ? `Tempo di ${name(e.id)} (es. 1:42:10)` : `Pettorale di ${name(e.id)}`, (past ? e.result : e.bib) ?? '')
+                      if (v == null) return
+                      updateDoc<Entry>(path, e.id, past ? { result: v.trim() || undefined } : { bib: v.trim() || undefined })
+                    }}
+                  >
+                    {past ? 'tempo' : 'pett.'}
+                  </button>
+                </span>
+              )}
+              {!isBoard && e.registered && <span className="tag on">iscritto</span>}
+            </li>
+          ))}
+        </ul>
+        {isBoard && r.status === 'conclusa' && entries.some((e) => e.result) && (
+          <p className="muted small">
+            <Trophy /> Tocca "tempo" per inserire o correggere i risultati.
+          </p>
+        )}
+
+        {/* azioni del direttivo */}
+        {isBoard && (
+          <div className="board-actions">
+            {NEXT[r.status] && (
+              <button className="btn" onClick={() => updateDoc<Race>('races', r.id, { status: NEXT[r.status]!.to })}>
+                <ChevronRight /> {NEXT[r.status]!.label}
+              </button>
+            )}
+            <button className="btn ghost" onClick={() => onEdit(r)}>
+              <Pencil /> Modifica
+            </button>
+            <button
+              className="btn ghost danger"
+              onClick={() => {
+                if (confirm(`Eliminare "${r.title}"?`)) {
+                  deleteDoc('races', r.id)
+                  onClose()
+                }
+              }}
+            >
+              <Trash2 /> Elimina
+            </button>
+          </div>
+        )}
+
+        <h3>Commenti</h3>
+        <Comments path={`races/${r.id}/comments`} />
+      </div>
+    </Sheet>
+  )
+}
+
+function RaceForm({ race, onClose }: { race?: Race | 'new'; onClose: () => void }) {
+  const { me, isBoard } = useMe()
+  const editing = race && race !== 'new' ? race : undefined
+  const [f, setF] = useState({ title: '', date: '', time: '', place: '', distances: '', kind: 'strada', url: '', fee: '', closesAt: '', notes: '', status: 'aperta' })
+  useEffect(() => {
+    if (!race) return
+    const r = race === 'new' ? undefined : race
+    setF({
+      title: r?.title ?? '',
+      date: r?.date ?? '',
+      time: r?.time ?? '',
+      place: r?.place ?? '',
+      distances: r?.distances.join(', ') ?? '',
+      kind: r?.kind ?? 'strada',
+      url: r?.url ?? '',
+      fee: r?.fee ?? '',
+      closesAt: r?.closesAt ?? '',
+      notes: r?.notes ?? '',
+      status: r?.status ?? (isBoard ? 'aperta' : 'proposta'),
+    })
+  }, [race, isBoard])
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
+  const ok = f.title.trim() && f.date && f.place.trim()
+  const save = async () => {
+    if (!ok || !me) return
+    const data: Race = {
+      id: editing?.id ?? newId(),
+      title: f.title.trim(),
+      date: f.date,
+      time: f.time || undefined,
+      place: f.place.trim(),
+      distances: f.distances
+        .split(/[,;]/)
+        .map((d) => d.trim())
+        .filter(Boolean)
+        .map((d) => (/^\d+([.,]\d+)?$/.test(d) ? `${d} km` : d)),
+      kind: f.kind as Race['kind'],
+      url: f.url.trim() || undefined,
+      fee: f.fee.trim() || undefined,
+      closesAt: f.closesAt || undefined,
+      notes: f.notes.trim() || undefined,
+      status: (isBoard ? f.status : 'proposta') as RaceStatus,
+      proposedBy: editing?.proposedBy ?? me.id,
+      createdAt: editing?.createdAt ?? Date.now(),
+    }
+    await setDoc('races', data)
+    onClose()
+  }
+  return (
+    <Sheet open={!!race} onClose={onClose} title={editing ? 'Modifica gara' : isBoard ? 'Nuova gara' : 'Proponi una gara'}>
+      <div className="form">
+        {!isBoard && !editing && <p className="notice">La tua proposta arriva al direttivo, che decide se aprire le adesioni.</p>}
+        <Field label="Nome della gara">
+          <input value={f.title} onChange={set('title')} placeholder="es. Trail del Cinghiale" />
+        </Field>
+        <div className="two">
+          <Field label="Data">
+            <input type="date" value={f.date} min={editing ? undefined : today()} onChange={set('date')} />
+          </Field>
+          <Field label="Ora partenza">
+            <input type="time" value={f.time} onChange={set('time')} />
+          </Field>
+        </div>
+        <Field label="Luogo">
+          <input value={f.place} onChange={set('place')} placeholder="es. Ravenna" />
+        </Field>
+        <div className="two">
+          <Field label="Distanze" hint="separate da virgola">
+            <input value={f.distances} onChange={set('distances')} placeholder="10, 21" />
+          </Field>
+          <Field label="Tipo">
+            <select value={f.kind} onChange={set('kind')}>
+              <option value="strada">Strada</option>
+              <option value="trail">Trail</option>
+              <option value="pista">Pista</option>
+              <option value="altro">Altro</option>
+            </select>
+          </Field>
+        </div>
+        <div className="two">
+          <Field label="Quota">
+            <input value={f.fee} onChange={set('fee')} placeholder="es. 15 €" />
+          </Field>
+          <Field label="Iscrizioni entro">
+            <input type="date" value={f.closesAt} onChange={set('closesAt')} />
+          </Field>
+        </div>
+        <Field label="Sito della gara">
+          <input type="url" value={f.url} onChange={set('url')} placeholder="https://…" />
+        </Field>
+        <Field label="Note">
+          <textarea rows={3} value={f.notes} onChange={set('notes')} placeholder="Perché merita, ritrovo, trasporto…" />
+        </Field>
+        {isBoard && (
+          <Field label="Colonna">
+            <select value={f.status} onChange={set('status')}>
+              {RACE_COLUMNS.map((c) => (
+                <option key={c.status} value={c.status}>
+                  {c.title}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <button className="btn big" onClick={save} disabled={!ok}>
+          <Check /> {editing ? 'Salva' : isBoard ? 'Crea la gara' : 'Invia la proposta'}
+        </button>
+      </div>
+    </Sheet>
+  )
+}

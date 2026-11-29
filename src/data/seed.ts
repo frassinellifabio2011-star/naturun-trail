@@ -1,0 +1,91 @@
+// Dati di esempio per la modalità prova. Gli allenamenti fissi sono quelli indicati sul
+// sito della società; persone, date e iscrizioni sono inventate.
+import { iso, addDays } from '../lib/dates'
+
+type Db = Record<string, Record<string, { id: string } & Record<string, unknown>>>
+
+export function seed(): Db {
+  const now = Date.now()
+  const today = new Date()
+  const d = (n: number) => iso(addDays(today, n))
+  const people: [string, string, 'direttivo' | 'atleta'][] = [
+    ['dir', 'Direttivo (prova)', 'direttivo'],
+    ['a1', 'Giulia Bianchi', 'atleta'],
+    ['a2', 'Marco Rossi', 'atleta'],
+    ['a3', 'Sara Ferri', 'atleta'],
+    ['a4', 'Luca Gallo', 'atleta'],
+    ['a5', 'Elena Conti', 'atleta'],
+    ['a6', 'Paolo Neri', 'atleta'],
+    ['a7', 'Chiara Villa', 'atleta'],
+    ['a8', 'Davide Serra', 'atleta'],
+    ['a9', 'Anna Marchi', 'atleta'],
+  ]
+  const members = Object.fromEntries(people.map(([id, name, role]) => [id, { id, name, role, createdAt: now }]))
+  const priv = Object.fromEntries(
+    people.map(([id], i) => [
+      id,
+      {
+        id,
+        email: `${id}@esempio.it`,
+        phone: `+39 333 000 00${String(i).padStart(2, '0')}`,
+        card: `UISP-${2400 + i}`,
+        // alcuni certificati scaduti o in scadenza, per vedere gli avvisi
+        certExpiry: d(i === 2 ? -10 : i === 4 ? 12 : i === 6 ? 25 : 120 + i * 20),
+        feeYear: i % 4 === 3 ? today.getFullYear() - 1 : today.getFullYear(),
+      },
+    ]),
+  )
+
+  const race = (id: string, title: string, inDays: number, place: string, distances: string[], kind: string, status: string, extra: object = {}) => [
+    id,
+    { id, title, date: d(inDays), time: '09:00', place, distances, kind, status, proposedBy: 'dir', createdAt: now, ...extra },
+  ]
+  const races = Object.fromEntries([
+    race('r1', 'Trail del Cinghiale', 45, 'Appennino', ['15 km', '28 km'], 'trail', 'proposta', { proposedBy: 'a2', notes: 'Bel percorso nei boschi, chi viene?' }),
+    race('r2', 'Ravenna Half Marathon', 20, 'Ravenna', ['10 km', '21 km'], 'strada', 'aperta', { closesAt: d(6), fee: '25 €', url: 'https://example.org' }),
+    race('r3', 'Francolino 2026', 9, 'Francolino (FE)', ['7 km', '14 km'], 'strada', 'aperta', { closesAt: d(2), fee: '8 €' }),
+    race('r4', '50 di Romagna', 32, 'Faenza', ['50 km'], 'strada', 'chiusa', { fee: '40 €' }),
+    race('r5', 'Ronda Ghibellina', -12, 'Castiglion Fiorentino', ['22 km', '45 km'], 'trail', 'conclusa'),
+  ])
+  const entries = (list: [string, object][]) => Object.fromEntries(list.map(([id, e]) => [id, { id, at: now, ...e }]))
+
+  const templates = {
+    mar: { id: 'mar', weekday: 2, time: '18:45', end: '20:00', place: 'Campo scuola, Ferrara', title: 'Tecnica di corsa', focus: 'Postura, efficienza del movimento, prevenzione infortuni' },
+    gio: { id: 'gio', weekday: 4, time: '18:45', end: '20:00', place: 'Campo scuola, Ferrara', title: 'Ritmi di corsa', focus: 'Velocità, resistenza, lavori specifici per le gare' },
+  }
+  // prossimo sabato e domenica
+  const toSat = (6 - today.getDay() + 7) % 7 || 7
+  const sessions = {
+    w1: { id: 'w1', date: d(toSat), time: '08:30', place: 'Parco Urbano, Ferrara', title: 'Lungo lento', kind: 'weekend', type: 'lungo lento', distance: '18–22 km', program: 'Ritmo tranquillo, si parla! Gruppi per passo.', createdAt: now },
+    w2: { id: 'w2', date: d(toSat + 1), time: '08:00', place: 'Colli Euganei', title: 'Uscita trail', kind: 'weekend', type: 'trail', distance: '15 km · 600 m D+', program: 'Ritrovo al parcheggio, auto condivise da Ferrara alle 7:00.', createdAt: now },
+  }
+
+  const lists = {
+    l1: { id: 'l1', title: 'Da fare', order: 0 },
+    l2: { id: 'l2', title: 'In corso', order: 1 },
+    l3: { id: 'l3', title: 'Fatto', order: 2 },
+  }
+  const card = (id: string, listId: string, title: string, order: number, extra: object = {}) => [id, { id, listId, title, order, createdAt: now, ...extra }]
+  const cards = Object.fromEntries([
+    card('c1', 'l1', 'Ordinare le nuove magliette', 0, { label: 'materiale', due: d(14), checklist: [{ text: 'Raccogliere le taglie', done: true }, { text: 'Preventivo', done: false }] }),
+    card('c2', 'l1', 'Prenotare il pullman per la 50 di Romagna', 1, { label: 'trasferta', due: d(10) }),
+    card('c3', 'l2', 'Rinnovo tesseramenti', 0, { label: 'soldi', desc: 'Raccogliere le quote entro fine mese.' }),
+    card('c4', 'l3', 'Foto di gruppo per il sito', 0, { label: 'comunicazione', done: true }),
+  ])
+
+  return {
+    members,
+    members_private: priv,
+    races,
+    'races/r1/entries': entries([['a2', {}], ['a5', {}]]),
+    'races/r2/entries': entries([['a1', { distance: '21 km' }], ['a3', { distance: '10 km' }], ['a4', { distance: '21 km', registered: true, paid: true }], ['a7', { distance: '21 km' }]]),
+    'races/r3/entries': entries([['a1', { distance: '14 km' }], ['a6', { distance: '7 km' }]]),
+    'races/r4/entries': entries([['a2', { registered: true, paid: true, bib: '412' }], ['a8', { registered: true, paid: false }]]),
+    'races/r5/entries': entries([['a2', { distance: '22 km', registered: true, paid: true, result: '2:31:40' }], ['a9', { distance: '22 km', registered: true, paid: true, result: '2:58:02' }]]),
+    'races/r2/comments': { k1: { id: 'k1', by: 'a3', text: 'Qualcuno parte da Ferrara? Ho 3 posti in macchina', at: now - 3600e3 } },
+    templates,
+    sessions,
+    lists,
+    cards,
+  }
+}

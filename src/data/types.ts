@@ -1,0 +1,120 @@
+// Modello dei dati: stessa forma che avranno le raccolte su Firebase (Firestore).
+
+export type Role = 'direttivo' | 'atleta'
+
+/** Visibile a tutti: solo nome e ruolo */
+export interface Member {
+  id: string
+  name: string
+  role: Role
+  uid?: string // account con cui entra nell'app (assente se lo gestisce il direttivo)
+  createdAt: number
+}
+
+/** Solo direttivo (e l'atleta stesso): contatti, tessera, certificato, quota */
+export interface MemberPrivate {
+  id: string // = Member.id
+  email?: string
+  phone?: string
+  card?: string // numero tessera
+  certExpiry?: string // scadenza certificato medico (AAAA-MM-GG)
+  feeYear?: number // anno della quota sociale pagata
+  notes?: string
+}
+
+export type RaceStatus = 'proposta' | 'aperta' | 'chiusa' | 'conclusa'
+export const RACE_COLUMNS: { status: RaceStatus; title: string; hint: string }[] = [
+  { status: 'proposta', title: 'Proposte', hint: 'Da valutare' },
+  { status: 'aperta', title: 'Iscrizioni aperte', hint: 'Chi viene?' },
+  { status: 'chiusa', title: 'Iscritti', hint: 'Iscrizioni fatte' },
+  { status: 'conclusa', title: 'Concluse', hint: 'Risultati' },
+]
+
+export interface Race {
+  id: string
+  title: string
+  date: string // AAAA-MM-GG
+  time?: string
+  place: string
+  distances: string[] // es. ["10 km", "21 km"]
+  kind: 'strada' | 'trail' | 'pista' | 'altro'
+  url?: string
+  fee?: string // es. "15 €"
+  closesAt?: string // chiusura iscrizioni (AAAA-MM-GG)
+  notes?: string
+  status: RaceStatus
+  proposedBy: string // Member.id
+  createdAt: number
+}
+
+/** Partecipazione di un atleta a una gara (races/{id}/entries/{memberId}) */
+export interface Entry {
+  id: string // = Member.id
+  distance?: string
+  registered?: boolean // iscrizione fatta dal direttivo
+  paid?: boolean
+  bib?: string // pettorale
+  result?: string // tempo finale, es. "1:42:10"
+  position?: string
+  at: number
+}
+
+export interface Comment {
+  id: string
+  by: string // Member.id
+  text: string
+  at: number
+}
+
+/** Allenamenti fissi della settimana (modello che si ripete) */
+export interface TrainingTemplate {
+  id: string
+  weekday: number // 0 = domenica … 6 = sabato
+  time: string
+  end?: string
+  place: string
+  title: string
+  focus: string
+}
+
+/** Una seduta: generata dal modello o creata a mano (uscite del weekend) */
+export interface Session {
+  id: string // per le settimanali: "<template>-<data>"
+  date: string
+  time: string
+  end?: string
+  place: string
+  title: string
+  kind: 'settimanale' | 'weekend'
+  type?: 'lungo lento' | 'collinare' | 'trail' | 'ripetute' | 'altro'
+  distance?: string
+  program?: string // programma della seduta
+  cancelled?: boolean
+  templateId?: string
+  createdAt: number
+}
+
+/** Presenza (sessions/{id}/attendance/{memberId}) */
+export interface Attendance {
+  id: string
+  going: boolean
+  at: number
+}
+
+export interface BoardList {
+  id: string
+  title: string
+  order: number
+}
+export interface BoardCard {
+  id: string
+  listId: string
+  title: string
+  desc?: string
+  due?: string
+  done?: boolean
+  label?: 'urgente' | 'materiale' | 'trasferta' | 'soldi' | 'comunicazione'
+  checklist?: { text: string; done: boolean }[]
+  order: number
+  createdAt: number
+}
