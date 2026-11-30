@@ -46,7 +46,7 @@ function failed(e: unknown): never {
 
 // ---------------------------------------------------------------- prova (sul dispositivo)
 type Db = Record<string, Record<string, Doc>>
-const KEY = 'naturun-demo-v6'
+const KEY = 'naturun-demo-v7'
 let db: Db = isDemo ? loadDemo() : {}
 const demoListeners = new Set<() => void>()
 let version = 0

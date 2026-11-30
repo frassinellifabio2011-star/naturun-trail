@@ -1,0 +1,132 @@
+import { CalendarDays, Flag, ListChecks, Target } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useDocument } from '../data/store'
+import type { PlanWeek, Race } from '../data/types'
+import { longDate, relDays, today } from '../lib/dates'
+import { sessionsOf, shortDay, totalSessions, weekMonday, weekRange } from '../lib/plans'
+import { MonthCalendar } from './MonthCalendar'
+
+const labelOf = (title: string) => title.replace(/^settimana\s*\d+\s*[·:–-]?\s*/i, '')
+
+/**
+ * Una scheda da seguire: settimane con le date, sedute nei loro giorni, spunte.
+ * Due viste: per settimane e calendario del mese.
+ */
+export function PlanView({
+  plan,
+  done,
+  canTick,
+  onToggle,
+}: {
+  plan: { weeks: PlanWeek[]; start?: string; objective?: string; goal?: string; raceId?: string }
+  done: Set<string>
+  canTick: boolean
+  onToggle: (key: string) => void
+}) {
+  const race = useDocument<Race>('races', plan.raceId)
+  const [view, setView] = useState<'settimane' | 'calendario'>('settimane')
+  const [flash, setFlash] = useState<string>()
+  const t = today()
+  const all = sessionsOf(plan)
+  const pct = Math.round((done.size / Math.max(1, totalSessions(plan))) * 100)
+  const thisWeek = plan.start ? plan.weeks.findIndex((_, wi) => weekMonday(plan.start!, wi) <= t && t < weekMonday(plan.start!, wi + 1)) : -1
+  const next = all.find((s) => s.date && s.date >= t && !done.has(s.key))
+
+  // dal calendario alla seduta nella vista per settimane
+  useEffect(() => {
+    if (!flash || view !== 'settimane') return
+    document.getElementById(`s-${flash}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const timer = setTimeout(() => setFlash(undefined), 1800)
+    return () => clearTimeout(timer)
+  }, [flash, view])
+
+  return (
+    <div className="plan-view">
+      <div className="plan-facts">
+        {plan.objective && (
+          <span>
+            <Target /> {plan.objective}
+          </span>
+        )}
+        {race && (
+          <span>
+            <Flag /> {race.title}, {longDate(race.date)}
+          </span>
+        )}
+        {plan.start && <span>dal {longDate(plan.start)}</span>}
+      </div>
+      {plan.goal && <p className="notes">{plan.goal}</p>}
+      <div className="plan-progress">
+        <span className="progress big">
+          <i style={{ width: `${pct}%` }} />
+        </span>
+        <small>
+          {done.size} di {totalSessions(plan)} sedute fatte ({pct}%)
+        </small>
+      </div>
+      {next?.date && (
+        <div className="next-session">
+          <small>Prossima seduta · {relDays(next.date)}</small>
+          <b>{next.text}</b>
+          <span>{longDate(next.date)}</span>
+        </div>
+      )}
+      {plan.start && (
+        <div className="segmented small" role="tablist">
+          <button role="tab" className={view === 'settimane' ? 'on' : ''} onClick={() => setView('settimane')}>
+            <ListChecks /> Settimane
+          </button>
+          <button role="tab" className={view === 'calendario' ? 'on' : ''} onClick={() => setView('calendario')}>
+            <CalendarDays /> Calendario
+          </button>
+        </div>
+      )}
+
+      {view === 'calendario' && plan.start ? (
+        <MonthCalendar
+          startMonth={(t >= plan.start ? t : plan.start).slice(0, 7)}
+          events={all
+            .filter((s) => s.date)
+            .map((s) => ({ id: s.key, date: s.date!, label: s.text, sub: `Settimana ${s.wi + 1}${done.has(s.key) ? ' · fatta' : ''}`, tone: done.has(s.key) ? 'fatta' : 'seduta' }))}
+          legend={[
+            { tone: 'seduta', label: 'Da fare' },
+            { tone: 'fatta', label: 'Fatta' },
+          ]}
+          onPick={(key) => {
+            setView('settimane')
+            setFlash(key)
+          }}
+          empty="Nessuna seduta in questo mese."
+        />
+      ) : (
+        plan.weeks.map((w, wi) => {
+          const items = all.filter((s) => s.wi === wi)
+          const wDone = items.filter((s) => done.has(s.key)).length
+          const label = labelOf(w.title)
+          return (
+            <section key={wi} className={`plan-week ${wi === thisWeek ? 'current' : ''}`}>
+              <h3>
+                <span>
+                  Settimana {wi + 1}
+                  {plan.start && <em>{weekRange(plan.start, wi)}</em>}
+                  {wi === thisWeek && <i className="now">questa settimana</i>}
+                </span>
+                <small>
+                  {wDone}/{items.length}
+                </small>
+              </h3>
+              {label && <p className="week-note">{label}</p>}
+              {items.map((s) => (
+                <label key={s.key} id={`s-${s.key}`} className={`check-item ${s.date === t ? 'today' : ''} ${flash === s.key ? 'flash' : ''}`}>
+                  <input type="checkbox" checked={done.has(s.key)} disabled={!canTick} onChange={() => onToggle(s.key)} />
+                  {s.date ? <b className="when">{s.date === t ? 'Oggi' : shortDay(s.date)}</b> : s.day != null ? <b className="when">{['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'][s.day]}</b> : null}
+                  <span className={done.has(s.key) ? 'done' : ''}>{s.text}</span>
+                </label>
+              ))}
+            </section>
+          )
+        })
+      )}
+    </div>
+  )
+}

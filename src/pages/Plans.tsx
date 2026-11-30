@@ -1,58 +1,50 @@
-import { Check, ChevronLeft, ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { ClipboardList, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Navigate } from 'react-router-dom'
 import { deleteDoc, newId, setDoc, useCol, useDocument } from '../data/store'
 import type { Plan, PlanProgress } from '../data/types'
+import { longDate } from '../lib/dates'
+import { OBJECTIVES, totalSessions } from '../lib/plans'
 import { useMe, useNames } from '../lib/session'
-import { Empty, Fab, Field, Sheet } from '../components/ui'
+import { Empty, Fab, Sheet } from '../components/ui'
+import { PlanEditor, type PlanDraft } from '../components/PlanEditor'
+import { PlanView } from '../components/PlanView'
 
-/** Testo → settimane: le righe "Settimana …" (o "# …") aprono una settimana, le altre sono sedute */
-export function parsePlan(text: string) {
-  const weeks: Plan['weeks'] = []
-  for (const raw of text.split('\n')) {
-    const line = raw.trim()
-    if (!line) continue
-    const head = line.match(/^(#+\s*|settimana\b)/i)
-    if (head) weeks.push({ title: line.replace(/^#+\s*/, ''), items: [] })
-    else {
-      if (!weeks.length) weeks.push({ title: 'Settimana 1', items: [] })
-      weeks[weeks.length - 1].items.push(line.replace(/^[-*•]\s*/, ''))
-    }
-  }
-  return weeks.filter((w) => w.items.length)
-}
-export const toText = (p: Pick<Plan, "weeks">) => p.weeks.map((w) => [w.title, ...w.items.map((i) => `- ${i}`)].join('\n')).join('\n\n')
-const total = (p: Plan) => p.weeks.reduce((s, w) => s + w.items.length, 0)
-
+/** La vecchia pagina /programmi ora è una scheda di Allenamenti */
 export function Plans() {
-  const plans = useCol<Plan>('plans').sort((a, b) => b.at - a.at)
-  const { isCoach } = useMe()
-  const navigate = useNavigate()
+  return <Navigate to="/allenamenti?tab=programmi" replace />
+}
+
+/** Scheda "Programmi" in Allenamenti: le schede per obiettivo, divise per settimane con le date */
+export function PlansTab() {
+  const plans = useCol<Plan>('plans').sort((a, b) => (a.start ?? '9').localeCompare(b.start ?? '9') || b.at - a.at)
+  const { isTrainer } = useMe()
   const [open, setOpen] = useState<string>()
   const [form, setForm] = useState<Plan | 'new'>()
+  // raggruppati per obiettivo, nell'ordine dell'elenco
+  const groups = [...OBJECTIVES, undefined].map((o) => ({ o, list: plans.filter((p) => (o ? p.objective === o : !p.objective || !(OBJECTIVES as readonly string[]).includes(p.objective))) })).filter((g) => g.list.length)
   return (
-    <div className="page">
-      <header className="page-head with-back">
-        <button className="icon-btn" onClick={() => navigate(-1)} aria-label="Indietro">
-          <ChevronLeft />
-        </button>
-        <h1>Programmi</h1>
-      </header>
-      <p className="intro">Schede di allenamento preparate dal direttivo: segna le sedute che fai e tieni il conto dei progressi.</p>
-      {plans.length === 0 && <Empty title="Nessun programma">{isCoach ? 'Crea il primo con il pulsante in basso.' : 'Gli allenatori non ne hanno ancora pubblicati.'}</Empty>}
-      <div className="plan-list">
-        {plans.map((p) => (
-          <PlanCard key={p.id} plan={p} onOpen={() => setOpen(p.id)} />
-        ))}
-      </div>
-      {isCoach && (
+    <>
+      <p className="intro">Schede di allenamento per obiettivo, settimana per settimana con le date. Segna le sedute che fai.{isTrainer ? '' : ' Le prepara l’allenatore.'}</p>
+      {plans.length === 0 && <Empty title="Nessun programma">{isTrainer ? 'Crea il primo con il pulsante in basso.' : 'L’allenatore non ne ha ancora pubblicati.'}</Empty>}
+      {groups.map((g) => (
+        <section key={g.o ?? 'altro'} className="plan-group">
+          <h2 className="sub">{g.o ?? 'Altri programmi'}</h2>
+          <div className="plan-list">
+            {g.list.map((p) => (
+              <PlanCard key={p.id} plan={p} onOpen={() => setOpen(p.id)} />
+            ))}
+          </div>
+        </section>
+      ))}
+      {isTrainer && (
         <Fab onClick={() => setForm('new')}>
           <Plus /> Nuovo programma
         </Fab>
       )}
       <PlanSheet id={open} onClose={() => setOpen(undefined)} onEdit={(p) => setForm(p)} />
       <PlanForm plan={form} onClose={() => setForm(undefined)} />
-    </div>
+    </>
   )
 }
 
@@ -64,14 +56,14 @@ function useMyProgress(planId?: string) {
 function PlanCard({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
   const prog = useMyProgress(plan.id)
   const done = prog?.done.length ?? 0
-  const pct = Math.round((done / Math.max(1, total(plan))) * 100)
+  const pct = Math.round((done / Math.max(1, totalSessions(plan))) * 100)
   return (
     <button className="plan-card" onClick={onOpen}>
       <ClipboardList />
       <span>
         <b>{plan.title}</b>
         <small>
-          {plan.weeks.length} settimane · {total(plan)} sedute{plan.goal ? ` · ${plan.goal}` : ''}
+          {plan.weeks.length} settimane · {totalSessions(plan)} sedute{plan.start ? ` · dal ${longDate(plan.start)}` : ''}
         </small>
         {done > 0 && (
           <span className="progress">
@@ -87,7 +79,7 @@ function PlanCard({ plan, onOpen }: { plan: Plan; onOpen: () => void }) {
 function PlanSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; onEdit: (p: Plan) => void }) {
   const plan = useDocument<Plan>('plans', id)
   const followers = useCol<PlanProgress>(id ? `plans/${id}/progress` : undefined)
-  const { me, isCoach } = useMe()
+  const { me, isTrainer } = useMe()
   const name = useNames()
   const prog = useMyProgress(id)
   const last = useRef(plan)
@@ -102,47 +94,17 @@ function PlanSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
     else next.add(key)
     setDoc<PlanProgress>(`plans/${p.id}/progress`, { id: me.id, done: [...next], at: Date.now() })
   }
-  const pct = Math.round((done.size / Math.max(1, total(p))) * 100)
+  const following = followers.filter((f) => f.done.length)
   return (
     <Sheet open={!!id} onClose={onClose} title={p.title} wide>
       <div className="race-detail">
-        {p.goal && <p className="lead">{p.goal}</p>}
-        <div className="plan-progress">
-          <span className="progress big">
-            <i style={{ width: `${pct}%` }} />
-          </span>
-          <small>
-            {done.size} di {total(p)} sedute fatte ({pct}%)
-          </small>
-        </div>
-        {p.weeks.map((w, wi) => {
-          const wDone = w.items.filter((_, si) => done.has(`${wi}-${si}`)).length
-          return (
-            <section key={wi} className="plan-week">
-              <h3>
-                {w.title}
-                <small>
-                  {wDone}/{w.items.length}
-                </small>
-              </h3>
-              {w.items.map((item, si) => (
-                <label key={si} className="check-item">
-                  <input type="checkbox" checked={done.has(`${wi}-${si}`)} onChange={() => toggle(`${wi}-${si}`)} />
-                  <span className={done.has(`${wi}-${si}`) ? 'done' : ''}>{item}</span>
-                </label>
-              ))}
-            </section>
-          )
-        })}
-        {followers.length > 0 && (
+        <PlanView plan={p} done={done} canTick={!!me} onToggle={toggle} />
+        {following.length > 0 && (
           <p className="muted small">
-            Lo seguono: {followers
-              .filter((f) => f.done.length)
-              .map((f) => `${name(f.id)} (${Math.round((f.done.length / Math.max(1, total(p))) * 100)}%)`)
-              .join(', ') || 'nessuno ancora'}
+            Lo seguono: {following.map((f) => `${name(f.id)} (${Math.round((f.done.length / Math.max(1, totalSessions(p))) * 100)}%)`).join(', ')}
           </p>
         )}
-        {isCoach && (
+        {isTrainer && (
           <div className="board-actions">
             <button className="btn ghost" onClick={() => onEdit(p)}>
               <Pencil /> Modifica
@@ -165,51 +127,17 @@ function PlanSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
   )
 }
 
-const EXAMPLE = `Settimana 1
-- 30' corsa lenta
-- 6 × 1' veloce, 2' piano
-- 45' lungo lento
-
-Settimana 2
-- 35' corsa lenta
-- 5 × 3' a ritmo gara
-- 55' lungo lento`
-
 function PlanForm({ plan, onClose }: { plan?: Plan | 'new'; onClose: () => void }) {
   const { me } = useMe()
   const editing = plan && plan !== 'new' ? plan : undefined
-  const [title, setTitle] = useState('')
-  const [goal, setGoal] = useState('')
-  const [text, setText] = useState('')
-  useEffect(() => {
-    if (!plan) return
-    setTitle(editing?.title ?? '')
-    setGoal(editing?.goal ?? '')
-    setText(editing ? toText(editing) : '')
-  }, [plan, editing])
-  const weeks = parsePlan(text)
-  const ok = title.trim() && weeks.length
-  const save = async () => {
-    if (!me || !ok) return
-    await setDoc<Plan>('plans', { id: editing?.id ?? newId(), title: title.trim(), goal: goal.trim() || undefined, weeks, by: editing?.by ?? me.id, at: editing?.at ?? Date.now() })
+  const save = async (d: PlanDraft) => {
+    if (!me) return
+    await setDoc<Plan>('plans', { ...d, id: editing?.id ?? newId(), by: editing?.by ?? me.id, at: editing?.at ?? Date.now(), updatedAt: Date.now() })
     onClose()
   }
   return (
-    <Sheet open={!!plan} onClose={onClose} title={editing ? 'Modifica programma' : 'Nuovo programma'}>
-      <div className="form">
-        <Field label="Titolo">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="es. Preparazione mezza maratona" />
-        </Field>
-        <Field label="Obiettivo / a chi è rivolto" hint="facoltativo">
-          <input value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="es. chi corre già 30' di fila, 3 uscite a settimana" />
-        </Field>
-        <Field label="Programma" hint={`Una riga "Settimana …" per ogni settimana, poi una seduta per riga. ${weeks.length ? `Ora: ${weeks.length} settimane, ${weeks.reduce((s, w) => s + w.items.length, 0)} sedute.` : ''}`}>
-          <textarea rows={12} value={text} onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} />
-        </Field>
-        <button className="btn big" onClick={save} disabled={!ok}>
-          <Check /> {editing ? 'Salva' : 'Pubblica il programma'}
-        </button>
-      </div>
+    <Sheet open={!!plan} onClose={onClose} title={editing ? 'Modifica programma' : 'Nuovo programma'} wide>
+      {plan && <PlanEditor key={editing?.id ?? 'new'} initial={editing} onSave={save} saveLabel={editing ? 'Salva' : 'Pubblica il programma'} />}
     </Sheet>
   )
 }

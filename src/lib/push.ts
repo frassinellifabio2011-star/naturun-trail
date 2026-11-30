@@ -14,7 +14,7 @@ export interface PushPrefs {
   gare: boolean // nuove gare, iscrizioni aperte
   scadenze: boolean // chiusura iscrizioni, certificato
   allenamenti: boolean // promemoria il giorno prima
-  avvisi?: boolean // avvisi e sondaggi del direttivo, sfida del mese
+  avvisi?: boolean // avvisi e sondaggi del direttivo
 }
 export const DEFAULT_PREFS: PushPrefs = { gare: true, scadenze: true, allenamenti: true, avvisi: true }
 

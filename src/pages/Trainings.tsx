@@ -8,13 +8,21 @@ import { useMe, useNames } from '../lib/session'
 import { Avatar, Comments, Empty, Fab, Field, Sheet } from '../components/ui'
 import { Rides, ShareRow, Weather } from '../components/EventExtras'
 import { PersonalTab } from '../components/Personal'
+import { PlansTab } from './Plans'
+import { useSearchParams } from 'react-router-dom'
 
 const TYPES = ['lungo lento', 'collinare', 'trail', 'ripetute', 'altro'] as const
 
 export function Trainings() {
   const all = useSessions(3)
   const { isCoach } = useMe()
-  const [tab, setTab] = useState<'settimanale' | 'weekend' | 'perme'>(() => ([0, 5, 6].includes(new Date().getDay()) ? 'weekend' : 'settimanale'))
+  const [params, setParams] = useSearchParams()
+  const [tab, setTab] = useState<'settimanale' | 'weekend' | 'programmi' | 'perme'>(() =>
+    params.get('tab') === 'programmi' ? 'programmi' : params.get('tab') === 'perme' ? 'perme' : [0, 5, 6].includes(new Date().getDay()) ? 'weekend' : 'settimanale',
+  )
+  useEffect(() => {
+    if (params.get('tab')) setParams({}, { replace: true })
+  }, [params, setParams])
   const [open, setOpen] = useState<Session>()
   const [form, setForm] = useState<Session | 'new'>()
   const [fixed, setFixed] = useState(false)
@@ -26,19 +34,23 @@ export function Trainings() {
       <header className="page-head">
         <h1>Allenamenti</h1>
       </header>
-      <div className="segmented" role="tablist">
+      <div className="segmented four" role="tablist">
         <button role="tab" className={tab === 'settimanale' ? 'on' : ''} onClick={() => setTab('settimanale')}>
-          In settimana
+          Settimana
         </button>
         <button role="tab" className={tab === 'weekend' ? 'on' : ''} onClick={() => setTab('weekend')}>
           Weekend
+        </button>
+        <button role="tab" className={tab === 'programmi' ? 'on' : ''} onClick={() => setTab('programmi')}>
+          Programmi
         </button>
         <button role="tab" className={tab === 'perme' ? 'on' : ''} onClick={() => setTab('perme')}>
           {isCoach ? 'Personali' : 'Per me'}
         </button>
       </div>
       {tab === 'perme' && <PersonalTab />}
-      {tab !== 'perme' && (
+      {tab === 'programmi' && <PlansTab />}
+      {(tab === 'settimanale' || tab === 'weekend') && (
         <>
       {tab === 'weekend' && <p className="intro">Uscite collettive in base alle gare in programma: lungo lento, collinare, trail.</p>}
       {tab === 'settimanale' && isCoach && (

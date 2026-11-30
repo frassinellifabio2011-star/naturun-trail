@@ -2534,3 +2534,510 @@ fieldset.reg legend {
   font-weight: 500;
   color: var(--muted);
 }
+
+/* ---------------------------------------------------------------- calendario */
+:root {
+  --t-proposta: #b7791f;
+  --t-aperta: #1f5fbf;
+  --t-iscritti: #1d7a3e;
+  --t-conclusa: #8a8a86;
+  --t-seduta: #0b0b0b;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --t-proposta: #e3a64a;
+    --t-aperta: #6fa4ff;
+    --t-iscritti: #5fc27f;
+    --t-conclusa: #6e6e6b;
+    --t-seduta: #f3f3f1;
+  }
+}
+.view-switch {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface);
+  align-self: center;
+}
+.view-switch button {
+  width: 40px;
+  height: 34px;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+.view-switch button.on {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+.view-switch svg {
+  width: 19px;
+  height: 19px;
+}
+.cal {
+  animation: cal-in 0.3s var(--ease);
+}
+@keyframes cal-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.cal-head b {
+  font-family: var(--display);
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 6px 0 12px;
+  font-size: 0.8rem;
+  color: var(--ink-2);
+}
+.cal-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+}
+.t-proposta {
+  --t: var(--t-proposta);
+}
+.t-aperta {
+  --t: var(--t-aperta);
+}
+.t-iscritti {
+  --t: var(--t-iscritti);
+}
+.t-conclusa {
+  --t: var(--t-conclusa);
+}
+.t-seduta,
+.t-fatta,
+.t-dafare {
+  --t: var(--t-seduta);
+}
+.cal-legend i,
+.cal-item > i {
+  background: var(--t);
+}
+.cal-legend i.t-proposta,
+.cal-item > i.t-proposta {
+  background: transparent;
+  border: 2px dashed var(--t);
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  animation: cal-in 0.25s var(--ease);
+}
+.cal-dow {
+  text-align: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+.cal-day {
+  min-height: 64px;
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 5px 3px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 3px;
+  text-align: left;
+  overflow: hidden;
+  transition: transform 0.15s var(--ease), box-shadow 0.2s var(--ease);
+}
+.cal-day.out {
+  opacity: 0.35;
+}
+.cal-day .n {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding-left: 3px;
+  color: var(--ink-2);
+}
+.cal-day.today .n {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--inverse);
+}
+.cal-day.sel {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.cal-day.has:active {
+  transform: scale(0.96);
+}
+.cal-day .bars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cal-day .bars i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--t);
+}
+.cal-day .bars i.t-proposta {
+  background: transparent;
+  border: 1.5px dashed var(--t);
+  height: 7px;
+}
+.cal-day .bars i.t-fatta {
+  opacity: 0.35;
+}
+.cal-day .bars i.mine {
+  box-shadow: 0 0 0 1.5px var(--card), 0 0 0 3px var(--t);
+}
+.cal-day .bars i span {
+  display: none;
+}
+.cal-day .bars small {
+  font-size: 0.62rem;
+  color: var(--muted);
+  padding-left: 3px;
+}
+/* su schermi larghi il nome dentro la barretta */
+@media (min-width: 700px) {
+  .cal-day {
+    min-height: 88px;
+  }
+  .cal-day .bars i {
+    height: auto;
+    padding: 2px 5px;
+    border-radius: 5px;
+    font-style: normal;
+    font-size: 0.68rem;
+    font-weight: 650;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cal-day .bars i.t-proposta {
+    height: auto;
+    color: var(--t);
+  }
+  .cal-day .bars i span {
+    display: inline;
+  }
+}
+.cal-list {
+  margin-top: 16px;
+}
+.cal-list h3 {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.cal-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  margin-bottom: 8px;
+  text-align: left;
+  animation: cal-in 0.25s var(--ease) both;
+}
+.cal-item > i {
+  width: 6px;
+  align-self: stretch;
+  border-radius: 3px;
+  flex: none;
+}
+.cal-item > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cal-item small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.cal-item em {
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 99px;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+.cal-item > svg:last-child {
+  color: var(--muted);
+  width: 18px;
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- schede di allenamento */
+.segmented.four button {
+  font-size: 0.82rem;
+  padding: 0 4px;
+}
+.segmented.small {
+  margin: 6px 0 14px;
+}
+.segmented.small button {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+.segmented.small svg {
+  width: 16px;
+  height: 16px;
+}
+.chips-pick.wrap {
+  margin-bottom: 0;
+}
+.plan-group + .plan-group {
+  margin-top: 8px;
+}
+.plan-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.plan-facts span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  background: var(--surface);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+.plan-facts svg {
+  width: 15px;
+  height: 15px;
+}
+.next-session {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  margin: 10px 0 6px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--inverse);
+  animation: cal-in 0.3s var(--ease);
+}
+.next-session small {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.7;
+}
+.next-session b {
+  font-size: 1.05rem;
+}
+.next-session span {
+  font-size: 0.82rem;
+  opacity: 0.8;
+}
+.plan-week {
+  border-radius: 14px;
+  transition: background 0.3s var(--ease);
+}
+.plan-week h3 > span {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.plan-week h3 em {
+  font-family: var(--text);
+  font-style: normal;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: none;
+}
+.plan-week h3 .now {
+  font-family: var(--text);
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--inverse);
+}
+.plan-week.current {
+  background: var(--surface);
+  padding: 2px 12px 6px;
+  margin-inline: -12px;
+}
+.week-note {
+  margin: -4px 0 4px;
+  color: var(--ink-2);
+  font-size: 0.88rem;
+  font-style: italic;
+}
+.check-item .when {
+  flex: none;
+  min-width: 66px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.check-item.today .when {
+  color: var(--ink);
+}
+.check-item.today {
+  font-weight: 650;
+}
+.check-item.flash {
+  animation: flash 1.6s var(--ease);
+}
+@keyframes flash {
+  20% {
+    background: var(--warn-bg);
+  }
+}
+.upcoming {
+  margin-bottom: 14px;
+}
+.upcoming .cal-item.is-today {
+  border-color: var(--ink);
+}
+
+/* editor */
+.week-edit {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: cal-in 0.25s var(--ease);
+}
+.week-edit header {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.week-edit header b {
+  flex: 1;
+  font-family: var(--display);
+  text-transform: uppercase;
+  font-size: 1rem;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.week-edit header small {
+  font-family: var(--text);
+  text-transform: none;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.week-edit .icon-btn {
+  width: 34px;
+  height: 34px;
+  color: var(--muted);
+}
+.week-edit .icon-btn svg {
+  width: 17px;
+  height: 17px;
+}
+.week-label {
+  font-size: 0.88rem;
+}
+.row-edit {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.row-edit select {
+  flex: none;
+  width: 74px;
+}
+.row-edit input {
+  flex: 1;
+  min-width: 0;
+}
+.plan-editor .link {
+  align-self: flex-start;
+}
+.next-session b {
+  font-family: var(--text);
+  text-transform: none;
+  font-weight: 750;
+}
+.board-page .cal {
+  padding-inline: 16px;
+  max-width: 1000px;
+  margin-inline: auto;
+}
+.week-edit input,
+.week-edit select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.week-edit select {
+  padding: 8px 6px;
+}
+.week-edit input:focus,
+.week-edit select:focus {
+  border-color: var(--ink);
+}
+.week-edit .week-label {
+  min-height: 38px;
+  border-style: dashed;
+}
+.row-edit select {
+  width: 74px;
+}
+.cal-list {
+  padding-bottom: 76px;
+}

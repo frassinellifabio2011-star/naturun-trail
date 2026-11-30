@@ -21,6 +21,8 @@ service cloud.firestore {
     function staffRole(r) { return r == 'direttivo' || r == 'allenatore'; }
     function board() { return active() && staffRole(me().role); }
     function coach() { return board(); }
+    // le schede di allenamento (programmi e allenamenti personalizzati) le scrive solo chi ha il profilo Allenatore
+    function trainer() { return active() && me().role == 'allenatore'; }
     function myMember() { return me().memberId; }
     // nelle scritture di gruppo (prima configurazione): com'è il profilo DOPO la scrittura
     function boardAfter() {
@@ -79,11 +81,11 @@ service cloud.firestore {
       // partecipazioni: ognuno la propria; iscritto/pagato/pettorale/tempo li segna il direttivo
       match /entries/{memberId} {
         allow read: if active();
-        // l'atleta può scrivere solo distanza, tempo e posizione: mai iscritto/pagato/pettorale
+        // l'atleta può scrivere solo distanza, tempo, posizione e dislivello: mai iscritto/pagato/pettorale
         allow create: if board() || (active() && memberId == myMember()
-          && request.resource.data.keys().hasOnly(['id', 'distance', 'at', 'result', 'position']));
+          && request.resource.data.keys().hasOnly(['id', 'distance', 'at', 'result', 'position', 'elevation']));
         allow update: if board() || (active() && memberId == myMember()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['distance', 'at', 'result', 'position']));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['distance', 'at', 'result', 'position', 'elevation']));
         allow delete: if board() || (active() && memberId == myMember());
       }
       match /comments/{commentId} {
@@ -140,10 +142,10 @@ service cloud.firestore {
     // Programmi di allenamento: li scrive il direttivo, ognuno segna le proprie sedute
     match /plans/{id} {
       allow read: if active();
-      allow write: if coach();
+      allow write: if trainer();
       match /progress/{memberId} {
         allow read: if active();
-        allow write: if coach() || (active() && memberId == myMember());
+        allow write: if trainer() || (active() && memberId == myMember());
       }
     }
 
@@ -161,12 +163,12 @@ service cloud.firestore {
       }
     }
 
-    // Allenamenti personalizzati: li assegna il direttivo, li vede solo l'atleta interessato,
+    // Allenamenti personalizzati: li assegna l'allenatore, li vede solo l'atleta interessato,
     // che può solo segnare le sedute fatte e lasciare una nota
     match /assigned/{id} {
       allow read: if coach() || (active() && resource.data.memberId == myMember());
-      allow create, delete: if coach();
-      allow update: if coach() || (active() && resource.data.memberId == myMember()
+      allow create, delete: if trainer();
+      allow update: if trainer() || (active() && resource.data.memberId == myMember()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'feedback', 'updatedAt']));
     }
 

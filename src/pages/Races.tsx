@@ -1,12 +1,13 @@
-import { Check, ChevronRight, Clock, ExternalLink, MapPin, Pencil, Plus, Trash2, Trophy, Users } from 'lucide-react'
+import { CalendarDays, Check, ChevronRight, Clock, Columns3, ExternalLink, MapPin, Pencil, Plus, Trash2, Trophy, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { deleteDoc, newId, setDoc, updateDoc, useCol, useDocument } from '../data/store'
+import { deleteDoc, newId, setDoc, updateDoc, useCol, useDocument, useGroup } from '../data/store'
 import { RACE_COLUMNS, type Entry, type Race, type RaceStatus } from '../data/types'
 import { dayNum, daysFrom, longDate, month, relDays, today, weekday } from '../lib/dates'
 import { useMe, useNames } from '../lib/session'
 import { Avatar, Comments, Fab, Field, Sheet } from '../components/ui'
 import { Rides, ShareRow, Weather } from '../components/EventExtras'
 import { RaceAdmin } from '../components/RaceAdmin'
+import { MonthCalendar } from '../components/MonthCalendar'
 
 export function Races() {
   const races = useCol<Race>('races')
@@ -14,6 +15,8 @@ export function Races() {
   const [open, setOpen] = useState<string>()
   const [form, setForm] = useState<Race | 'new'>()
   const [col, setCol] = useState(1) // su telefono si parte da "Iscrizioni aperte"
+  const [view, setView] = useState<'colonne' | 'calendario'>(() => (localStorage.getItem('naturun-races-view') === 'calendario' ? 'calendario' : 'colonne'))
+  useEffect(() => localStorage.setItem('naturun-races-view', view), [view])
   const scroller = useRef<HTMLDivElement>(null)
 
   // le gare passate restano in "Concluse"; le proposte e le aperte in ordine di data
@@ -28,7 +31,7 @@ export function Races() {
   useEffect(() => {
     const el = scroller.current?.children[1] as HTMLElement | undefined
     if (el && scroller.current) scroller.current.scrollLeft = el.offsetLeft - 16
-  }, [])
+  }, [view])
   const onScroll = () => {
     const s = scroller.current
     if (!s) return
@@ -40,7 +43,19 @@ export function Races() {
     <div className="page board-page">
       <header className="page-head">
         <h1>Gare</h1>
+        <div className="view-switch" role="tablist" aria-label="Vista">
+          <button role="tab" className={view === 'colonne' ? 'on' : ''} onClick={() => setView('colonne')} aria-label="Colonne">
+            <Columns3 />
+          </button>
+          <button role="tab" className={view === 'calendario' ? 'on' : ''} onClick={() => setView('calendario')} aria-label="Calendario">
+            <CalendarDays />
+          </button>
+        </div>
       </header>
+      {view === 'calendario' ? (
+        <RaceCalendar races={races} meId={me?.id} onOpen={setOpen} />
+      ) : (
+        <>
       <div className="col-tabs" role="tablist">
         {RACE_COLUMNS.map((c, i) => (
           <button key={c.status} role="tab" className={col === i ? 'on' : ''} onClick={() => go(i)}>
@@ -70,6 +85,8 @@ export function Races() {
           )
         })}
       </div>
+        </>
+      )}
       <Fab onClick={() => setForm('new')}>
         <Plus />
         {isBoard ? 'Nuova gara' : 'Proponi una gara'}
@@ -101,6 +118,7 @@ function RaceCard({ race, meId, onOpen }: { race: Race; meId?: string; onOpen: (
           {race.distances.map((d) => (
             <i key={d}>{d}</i>
           ))}
+          {race.elevation ? <i>D+ {race.elevation} m</i> : null}
           {race.kind === 'trail' && <i className="alt">trail</i>}
           {race.source && race.status === 'proposta' && <i className="auto">{race.source === 'utmb' ? 'UTMB' : 'dal calendario'}</i>}
         </span>
@@ -160,6 +178,7 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
           {r.distances.map((d) => (
             <i key={d}>{d}</i>
           ))}
+          {r.elevation ? <i>D+ {r.elevation} m</i> : null}
           {r.fee && <i className="alt">{r.fee}</i>}
         </div>
         {r.closesAt && r.status !== 'conclusa' && (
@@ -221,7 +240,7 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
               <span className="entry-main">
                 <b>{name(e.id)}</b>
                 <small>
-                  {[e.distance, e.bib && `pettorale ${e.bib}`, e.result && `tempo ${e.result}`, e.position && `${e.position}°`].filter(Boolean).join(' · ') || '—'}
+                  {[e.distance, e.bib && `pettorale ${e.bib}`, e.result && `tempo ${e.result}`, e.position && `${e.position}°`, e.elevation && `D+ ${e.elevation} m`].filter(Boolean).join(' · ') || '—'}
                 </small>
               </span>
               {isBoard && r.status !== 'proposta' && (
@@ -292,7 +311,7 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
 function RaceForm({ race, onClose }: { race?: Race | 'new'; onClose: () => void }) {
   const { me, isBoard } = useMe()
   const editing = race && race !== 'new' ? race : undefined
-  const [f, setF] = useState({ title: '', date: '', time: '', place: '', distances: '', kind: 'strada', url: '', fee: '', closesAt: '', notes: '', status: 'aperta' })
+  const [f, setF] = useState({ title: '', date: '', time: '', place: '', distances: '', kind: 'strada', url: '', fee: '', elevation: '', closesAt: '', notes: '', status: 'aperta' })
   useEffect(() => {
     if (!race) return
     const r = race === 'new' ? undefined : race
@@ -305,6 +324,7 @@ function RaceForm({ race, onClose }: { race?: Race | 'new'; onClose: () => void 
       kind: r?.kind ?? 'strada',
       url: r?.url ?? '',
       fee: r?.fee ?? '',
+      elevation: r?.elevation ? String(r.elevation) : '',
       closesAt: r?.closesAt ?? '',
       notes: r?.notes ?? '',
       status: r?.status ?? (isBoard ? 'aperta' : 'proposta'),
@@ -328,6 +348,7 @@ function RaceForm({ race, onClose }: { race?: Race | 'new'; onClose: () => void 
       kind: f.kind as Race['kind'],
       url: f.url.trim() || undefined,
       fee: f.fee.trim() || undefined,
+      elevation: Number(f.elevation) || undefined,
       closesAt: f.closesAt || undefined,
       notes: f.notes.trim() || undefined,
       status: (isBoard ? f.status : 'proposta') as RaceStatus,
@@ -369,13 +390,16 @@ function RaceForm({ race, onClose }: { race?: Race | 'new'; onClose: () => void 
           </Field>
         </div>
         <div className="two">
+          <Field label="Dislivello+" hint="metri, facoltativo">
+            <input inputMode="numeric" value={f.elevation} onChange={(e) => setF({ ...f, elevation: e.target.value.replace(/\D/g, '') })} placeholder="es. 850" />
+          </Field>
           <Field label="Quota">
             <input value={f.fee} onChange={set('fee')} placeholder="es. 15 €" />
           </Field>
-          <Field label="Iscrizioni entro">
-            <input type="date" value={f.closesAt} onChange={set('closesAt')} />
-          </Field>
         </div>
+        <Field label="Iscrizioni entro">
+          <input type="date" value={f.closesAt} onChange={set('closesAt')} />
+        </Field>
         <Field label="Sito della gara">
           <input type="url" value={f.url} onChange={set('url')} placeholder="https://…" />
         </Field>
@@ -407,6 +431,7 @@ function MyResult({ race, entry, memberId }: { race: Race; entry?: Entry; member
   const [time, setTime] = useState(entry?.result ?? '')
   const [pos, setPos] = useState(entry?.position ?? '')
   const [dist, setDist] = useState(entry?.distance ?? race.distances[0] ?? '')
+  const [dplus, setDplus] = useState(String(entry?.elevation ?? race.elevation ?? ''))
   const [edit, setEdit] = useState(!entry?.result)
   useEffect(() => {
     setTime(entry?.result ?? '')
@@ -416,7 +441,7 @@ function MyResult({ race, entry, memberId }: { race: Race; entry?: Entry; member
   const valid = /^\d{1,2}(:\d{2}){1,2}$/.test(time.trim())
   const save = async () => {
     if (!valid) return
-    const data = { result: time.trim(), position: pos.trim() || undefined, distance: dist || undefined, at: Date.now() }
+    const data = { result: time.trim(), position: pos.trim() || undefined, distance: dist || undefined, elevation: Number(dplus) || undefined, at: Date.now() }
     if (entry) await updateDoc<Entry>(path, memberId, data)
     else await setDoc<Entry>(path, { id: memberId, ...data })
     setEdit(false)
@@ -428,7 +453,7 @@ function MyResult({ race, entry, memberId }: { race: Race; entry?: Entry; member
         <Trophy />
         <span>
           <b>Il tuo tempo: {entry.result}</b>
-          <small>{[entry.distance, entry.position && `${entry.position}° posto`].filter(Boolean).join(' · ')}</small>
+          <small>{[entry.distance, (entry.elevation ?? race.elevation) && `D+ ${entry.elevation ?? race.elevation} m`, entry.position && `${entry.position}° posto`].filter(Boolean).join(' · ')}</small>
         </span>
         <button className="link" onClick={() => setEdit(true)}>
           Modifica
@@ -446,15 +471,20 @@ function MyResult({ race, entry, memberId }: { race: Race; entry?: Entry; member
           <input value={pos} onChange={(e) => setPos(e.target.value.replace(/\D/g, ''))} placeholder="es. 154" inputMode="numeric" />
         </Field>
       </div>
-      {race.distances.length > 1 && (
-        <Field label="Distanza">
-          <select value={dist} onChange={(e) => setDist(e.target.value)}>
-            {race.distances.map((d) => (
-              <option key={d}>{d}</option>
-            ))}
-          </select>
+      <div className="two">
+        {race.distances.length > 1 && (
+          <Field label="Distanza">
+            <select value={dist} onChange={(e) => setDist(e.target.value)}>
+              {race.distances.map((d) => (
+                <option key={d}>{d}</option>
+              ))}
+            </select>
+          </Field>
+        )}
+        <Field label="Dislivello+" hint="metri del tuo percorso">
+          <input value={dplus} onChange={(e) => setDplus(e.target.value.replace(/\D/g, ''))} placeholder="es. 850" inputMode="numeric" />
         </Field>
-      )}
+      </div>
       <button className="btn" onClick={save} disabled={!valid}>
         <Check /> Salva il tempo
       </button>
@@ -489,5 +519,35 @@ function Proposals({ list, meId, onOpen }: { list: Race[]; meId?: string; onOpen
         </button>
       )}
     </>
+  )
+}
+
+const TONE: Record<RaceStatus, string> = { proposta: 'proposta', aperta: 'aperta', chiusa: 'iscritti', conclusa: 'conclusa' }
+
+/** Calendario delle gare: un colore per colonna, così si riconoscono a colpo d'occhio */
+function RaceCalendar({ races, meId, onOpen }: { races: Race[]; meId?: string; onOpen: (id: string) => void }) {
+  const entries = useGroup<Entry>('entries')
+  const mine = new Set(entries.filter((e) => e.id === meId).map((e) => e.parentId))
+  // le proposte trovate in automatico sono tante: nel calendario solo quelle degli atleti
+  const shown = races.filter((r) => !(r.status === 'proposta' && r.source))
+  return (
+    <MonthCalendar
+      events={shown.map((r) => ({
+        id: r.id,
+        date: r.date,
+        label: r.title,
+        sub: [r.place, r.distances.join(' · '), r.elevation ? `D+ ${r.elevation} m` : ''].filter(Boolean).join(' · '),
+        tone: TONE[r.status],
+        mine: mine.has(r.id),
+      }))}
+      legend={[
+        { tone: 'proposta', label: 'Proposte' },
+        { tone: 'aperta', label: 'Iscrizioni aperte' },
+        { tone: 'iscritti', label: 'Iscritti' },
+        { tone: 'conclusa', label: 'Concluse' },
+      ]}
+      onPick={onOpen}
+      empty="Nessuna gara in questo mese."
+    />
   )
 }

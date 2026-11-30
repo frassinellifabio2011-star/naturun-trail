@@ -138,7 +138,7 @@ for (const a of articles)
 // Se non ha ancora attivato le notifiche, l'avviso aspetta (fino a 7 giorni).
 for (const a of assigned)
   if (Date.now() - a.at < 7 * 86400e3)
-    await notify(`assigned-${a.id}`, new Set([a.memberId]), 'allenamenti', 'Nuovo allenamento per te', `${nameOf.get(a.by) ?? 'L’allenatore'} ti ha preparato: ${a.title}`, '#/allenamenti', { waitForPhone: true })
+    await notify(`assigned-${a.id}`, new Set([a.memberId]), 'allenamenti', 'Nuovo allenamento per te', `${nameOf.get(a.by) ?? 'L’allenatore'} ti ha preparato: ${a.title}`, '#/allenamenti?tab=perme', { waitForPhone: true })
 
 // ---------- quota sociale: il 1° di febbraio, marzo e aprile a chi non l'ha ancora pagata
 const YEAR = Number(TODAY.slice(0, 4))
@@ -146,27 +146,6 @@ if (['02', '03', '04'].includes(TODAY.slice(5, 7)) && TODAY.slice(8) === '01' &&
   const due = new Set(priv.filter((p) => activeMembers.has(p.id) && (p.feeYear ?? 0) < YEAR).map((p) => p.id))
   for (const id of due)
     await notify(`fee-${id}-${YEAR}-${TODAY.slice(5, 7)}`, new Set([id]), 'scadenze', `Quota sociale ${YEAR}`, 'Risulta ancora da pagare: mettiti d’accordo con il direttivo', '#/profilo')
-}
-
-// ---------- sfida del mese: il primo giorno, il vincitore del mese appena finito
-if (TODAY.slice(8) === '01' && HOUR >= 10) {
-  const prev = addDays(TODAY, -1).slice(0, 7)
-  const byId = new Map(sessions.map((s) => [s.id, s]))
-  const att = (await db.collectionGroup('attendance').get()).docs.map((d) => ({ ...d.data(), id: d.id, parentId: d.ref.parent.parent?.id ?? '' }))
-  const count = new Map()
-  for (const a of att) {
-    if (!a.going) continue
-    const date = byId.get(a.parentId)?.date ?? a.parentId.match(/(\d{4}-\d{2}-\d{2})$/)?.[1]
-    if (!date?.startsWith(prev) || byId.get(a.parentId)?.cancelled) continue
-    count.set(a.id, (count.get(a.id) ?? 0) + 1)
-  }
-  const rank = [...count.entries()].sort((a, b) => b[1] - a[1])
-  if (rank.length) {
-    const top = rank[0][1]
-    const winners = rank.filter(([, n]) => n === top).map(([id]) => nameOf.get(id) ?? 'un atleta')
-    const monthName = MO[Number(prev.slice(5)) - 1]
-    await notify(`challenge-${prev}`, activeMembers, 'avvisi', `Sfida di ${monthName}`, `${winners.length > 1 ? 'Vincono' : 'Vince'} ${winners.join(' e ')} con ${top} presenze agli allenamenti. Complimenti!`, '#/club')
-  }
 }
 
 // ---------- riepilogo settimanale delle gare trovate dal calendario (lunedì dalle 9)

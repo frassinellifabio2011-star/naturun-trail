@@ -42,12 +42,18 @@ export function seed(): Db {
     id,
     { id, title, date: d(inDays), time: '09:00', place, distances, kind, status, proposedBy: 'dir', createdAt: now, ...extra },
   ]
+  // lunedì della settimana, spostato di n giorni
+  const monday = (shift: number) => {
+    const x = new Date(Date.now() + shift * 86400e3)
+    x.setDate(x.getDate() - ((x.getDay() + 6) % 7))
+    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
+  }
   const races = Object.fromEntries([
-    race('r1', 'Trail del Cinghiale', 45, 'Appennino', ['15 km', '28 km'], 'trail', 'proposta', { proposedBy: 'a2', notes: 'Bel percorso nei boschi, chi viene?' }),
+    race('r1', 'Trail del Cinghiale', 45, 'Appennino', ['15 km', '28 km'], 'trail', 'proposta', { elevation: 1250, proposedBy: 'a2', notes: 'Bel percorso nei boschi, chi viene?' }),
     race('r2', 'Ravenna Half Marathon', 20, 'Ravenna', ['10 km', '21 km'], 'strada', 'aperta', { closesAt: d(6), fee: '25 €', url: 'https://example.org' }),
     race('r3', 'Francolino 2026', 9, 'Francolino (FE)', ['7 km', '14 km'], 'strada', 'aperta', { closesAt: d(2), fee: '8 €' }),
     race('r4', '50 di Romagna', 32, 'Faenza', ['50 km'], 'strada', 'chiusa', { fee: '40 €' }),
-    race('r5', 'Ronda Ghibellina', -12, 'Castiglion Fiorentino', ['22 km', '45 km'], 'trail', 'conclusa'),
+    race('r5', 'Ronda Ghibellina', -12, 'Castiglion Fiorentino', ['22 km', '45 km'], 'trail', 'conclusa', { elevation: 1100 }),
     race('r6', 'Ravenna Half Marathon', -40, 'Ravenna', ['10 km', '21,1 km'], 'strada', 'conclusa'),
     race('r7', 'Corri Ferrara', -70, 'Ferrara', ['10 km'], 'strada', 'conclusa'),
   ])
@@ -116,13 +122,16 @@ export function seed(): Db {
       pl1: {
         id: 'pl1',
         title: 'Verso la mezza maratona',
+        objective: 'Mezza maratona',
         goal: 'Per chi corre già 40 minuti di fila, 3 uscite a settimana',
-        by: 'dir',
+        raceId: 'r2',
+        start: monday(-7),
+        by: 'coach',
         at: now,
         weeks: [
-          { title: 'Settimana 1', items: ["40' corsa lenta", "6 × 1' veloce, 2' piano", "60' lungo lento"] },
-          { title: 'Settimana 2', items: ["45' corsa lenta", "5 × 3' a ritmo gara", "70' lungo lento"] },
-          { title: 'Settimana 3', items: ["45' corsa lenta con allunghi", "3 × 8' a ritmo gara", "80' lungo lento"] },
+          { title: 'Settimana 1', items: ["40' corsa lenta", "6 × 1' veloce, 2' piano", "60' lungo lento"], days: [1, 3, 6] },
+          { title: 'Settimana 2 · carico', items: ["45' corsa lenta", "5 × 3' a ritmo gara", "70' lungo lento"], days: [1, 3, 6] },
+          { title: 'Settimana 3 · scarico prima della gara', items: ["45' corsa lenta con allunghi", "3 × 8' a ritmo gara", "80' lungo lento"], days: [1, 3, 6] },
         ],
       },
     },
@@ -131,13 +140,15 @@ export function seed(): Db {
         id: 'as1',
         memberId: 'a1',
         title: 'Ripresa dopo la mezza',
+        objective: 'Base e ripresa',
         goal: 'Due settimane tranquille, niente ripetute',
-        by: 'dir',
+        start: monday(0),
+        by: 'coach',
         at: now - 86400e3,
         done: ['0-0'],
         weeks: [
-          { title: 'Settimana 1', items: ["30' corsa lenta", "40' corsa lenta + 4 allunghi"] },
-          { title: 'Settimana 2', items: ["45' corsa lenta", "50' collinare facile"] },
+          { title: 'Settimana 1', items: ["30' corsa lenta", "40' corsa lenta + 4 allunghi"], days: [2, 5] },
+          { title: 'Settimana 2', items: ["45' corsa lenta", "50' collinare facile"], days: [1, 4] },
         ],
       },
       as2: { id: 'as2', memberId: 'a2', title: 'Lavori per il 10 km sotto i 40', by: 'dir', at: now - 2 * 86400e3, done: [], weeks: [{ title: 'Settimana 1', items: ["10 × 400 m a 3'45\"/km", "60' lungo lento"] }] },

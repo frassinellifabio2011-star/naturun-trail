@@ -13,6 +13,7 @@ const PERIODS: { id: Period; label: string }[] = [
   { id: 'sempre', label: 'Sempre' },
 ]
 const fmtKm = (k: number) => `${String(Math.round(k * 10) / 10).replace('.', ',')} km`
+const fmtM = (m: number) => `${m.toLocaleString('it-IT')} m`
 
 export function Stats() {
   const [tab, setTab] = useState<'io' | 'societa'>('io')
@@ -22,6 +23,7 @@ export function Stats() {
       <header className="page-head">
         <h1>Statistiche</h1>
       </header>
+      <StravaClub />
       <div className="segmented" role="tablist">
         <button role="tab" className={tab === 'io' ? 'on' : ''} onClick={() => setTab('io')}>
           Le mie
@@ -69,6 +71,7 @@ function Mine({ period }: { period: Period }) {
   const mine = d.runs.filter((r) => r.entry.id === me?.id)
   const myAtt = d.att.filter((a) => a.id === me?.id)
   const totalKm = mine.reduce((s, r) => s + (r.km ?? 0), 0)
+  const totalUp = mine.reduce((s, r) => s + (r.dplus ?? 0), 0)
   const pb = bests(mine)
   return (
     <>
@@ -76,6 +79,7 @@ function Mine({ period }: { period: Period }) {
         items={[
           ['gare corse', mine.length],
           ['km in gara', fmtKm(totalKm)],
+          ['dislivello+ in gara', fmtM(totalUp)],
           ['allenamenti', myAtt.length],
         ]}
       />
@@ -83,7 +87,7 @@ function Mine({ period }: { period: Period }) {
         <Trophy /> Record personali
       </h2>
       {pb.length === 0 ? (
-        <p className="muted small">I record compaiono quando il direttivo inserisce i tuoi tempi nelle gare concluse.</p>
+        <p className="muted small">I record compaiono quando inserisci i tuoi tempi nelle gare concluse (o lo fa il direttivo).</p>
       ) : (
         <table className="stats-table">
           <thead>
@@ -118,6 +122,8 @@ function Mine({ period }: { period: Period }) {
               <b>{r.race.title}</b>
               <small>
                 {longDate(r.race.date)} · {r.entry.distance ?? r.race.distances[0]}
+                {r.dplus ? ` · D+ ${fmtM(r.dplus)}` : ''}
+                {r.entry.position ? ` · ${r.entry.position}°` : ''}
               </small>
             </span>
             <span className="num">
@@ -136,12 +142,14 @@ function Club({ period }: { period: Period }) {
   const name = useNames()
   const raceIds = new Set(d.runs.map((r) => r.race.id))
   const totalKm = d.runs.reduce((s, r) => s + (r.km ?? 0), 0)
+  const totalUp = d.runs.reduce((s, r) => s + (r.dplus ?? 0), 0)
   // chi ha corso di più
-  const byAthlete = new Map<string, { races: number; km: number }>()
+  const byAthlete = new Map<string, { races: number; km: number; up: number }>()
   for (const r of d.runs) {
-    const x = byAthlete.get(r.entry.id) ?? { races: 0, km: 0 }
+    const x = byAthlete.get(r.entry.id) ?? { races: 0, km: 0, up: 0 }
     x.races++
     x.km += r.km ?? 0
+    x.up += r.dplus ?? 0
     byAthlete.set(r.entry.id, x)
   }
   const top = [...byAthlete.entries()].sort((a, b) => b[1].races - a[1].races || b[1].km - a[1].km).slice(0, 5)
@@ -156,12 +164,12 @@ function Club({ period }: { period: Period }) {
 
   return (
     <>
-      <StravaClub />
       <Tiles
         items={[
           ['gare', raceIds.size],
           ['partecipazioni', d.runs.length],
           ['km in gara', fmtKm(totalKm)],
+          ['dislivello+ in gara', fmtM(totalUp)],
           ['presenze agli allenamenti', d.att.length],
         ]}
       />
@@ -175,6 +183,7 @@ function Club({ period }: { period: Period }) {
             <b>{name(id)}</b>
             <span>
               {x.races} {x.races === 1 ? 'gara' : 'gare'} · {fmtKm(x.km)}
+              {x.up ? ` · D+ ${fmtM(x.up)}` : ''}
             </span>
           </li>
         ))}

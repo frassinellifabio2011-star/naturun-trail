@@ -36,7 +36,7 @@ const subDemo = (l: () => void) => {
 
 export type State = 'loading' | 'out' | 'new' | 'pending' | 'active'
 
-export function useMe(): { me?: Member; isBoard: boolean; isCoach: boolean; members: Member[]; state: State; user?: User; account?: AppUser } {
+export function useMe(): { me?: Member; isBoard: boolean; isCoach: boolean; isTrainer: boolean; members: Member[]; state: State; user?: User; account?: AppUser } {
   const demoId = useSyncExternalStore(subDemo, () => localStorage.getItem(KEY))
   const user = useAuthUser()
   const account = useDocument<AppUser>('users', isDemo ? undefined : (user?.uid ?? undefined))
@@ -47,18 +47,19 @@ export function useMe(): { me?: Member; isBoard: boolean; isCoach: boolean; memb
   if (isDemo) {
     const me = member ?? undefined
     const staff = !!me && me.role !== 'atleta'
-    return { me, isBoard: staff, isCoach: staff, members, state: me ? 'active' : 'out' }
+    return { me, isBoard: staff, isCoach: staff, isTrainer: me?.role === 'allenatore', members, state: me ? 'active' : 'out' }
   }
-  if (user === undefined) return { isBoard: false, isCoach: false, members, state: 'loading' }
-  if (!user) return { isBoard: false, isCoach: false, members, state: 'out' }
-  if (account === undefined) return { isBoard: false, isCoach: false, members, state: 'loading', user }
-  if (account === null) return { isBoard: false, isCoach: false, members, state: 'new', user }
-  if (account.status !== 'attivo' || !account.memberId) return { isBoard: false, isCoach: false, members, state: 'pending', user, account }
-  if (member === undefined) return { isBoard: false, isCoach: false, members, state: 'loading', user, account }
-  if (!member) return { isBoard: false, isCoach: false, members, state: 'pending', user, account }
+  if (user === undefined) return { isBoard: false, isCoach: false, isTrainer: false, members, state: 'loading' }
+  if (!user) return { isBoard: false, isCoach: false, isTrainer: false, members, state: 'out' }
+  if (account === undefined) return { isBoard: false, isCoach: false, isTrainer: false, members, state: 'loading', user }
+  if (account === null) return { isBoard: false, isCoach: false, isTrainer: false, members, state: 'new', user }
+  if (account.status !== 'attivo' || !account.memberId) return { isBoard: false, isCoach: false, isTrainer: false, members, state: 'pending', user, account }
+  if (member === undefined) return { isBoard: false, isCoach: false, isTrainer: false, members, state: 'loading', user, account }
+  if (!member) return { isBoard: false, isCoach: false, isTrainer: false, members, state: 'pending', user, account }
   // direttivo e allenatori hanno gli stessi poteri
   const staff = account.role === 'direttivo' || account.role === 'allenatore'
-  return { me: member, isBoard: staff, isCoach: staff, members, state: 'active', user, account }
+  // le schede di allenamento le scrive solo l'allenatore
+  return { me: member, isBoard: staff, isCoach: staff, isTrainer: account.role === 'allenatore', members, state: 'active', user, account }
 }
 
 /** Nome di un membro dall'id */

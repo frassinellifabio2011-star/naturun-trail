@@ -1,23 +1,26 @@
-import { Check, ClipboardList, MessageSquare, Plus, Trash2, UserRound } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Check, ClipboardList, MessageSquare, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { deleteDoc, newId, setDoc, updateDoc, useCol, useWhere } from '../data/store'
 import type { Assigned, Member, Plan } from '../data/types'
-import { timeAgo } from '../lib/dates'
+import { longDate, relDays, timeAgo, today } from '../lib/dates'
+import { sessionsOf, totalSessions } from '../lib/plans'
 import { useMe, useNames } from '../lib/session'
-import { parsePlan, toText } from '../pages/Plans'
 import { Avatar, Empty, Fab, Field, Sheet } from './ui'
+import { PlanEditor, type PlanDraft } from './PlanEditor'
+import { PlanView } from './PlanView'
 
-const total = (a: Assigned) => a.weeks.reduce((s, w) => s + w.items.length, 0)
+const total = (a: Assigned) => totalSessions(a)
 const pct = (a: Assigned) => Math.round(((a.done?.length ?? 0) / Math.max(1, total(a))) * 100)
 
 /** Scheda "Per me": gli allenamenti che l'allenatore ha assegnato a te (o, per il direttivo, a tutti) */
 export function PersonalTab() {
-  const { me, isCoach } = useMe()
+  const { me, isCoach, isTrainer } = useMe()
   const mine = useWhere<Assigned>('assigned', 'memberId', me?.id)
   const all = useCol<Assigned>(isCoach ? 'assigned' : undefined)
   const name = useNames()
   const [open, setOpen] = useState<string>()
   const [form, setForm] = useState(false)
+  const [editing, setEditing] = useState<Assigned>()
   const list = isCoach ? all : mine
   const current = list.find((a) => a.id === open)
   // direttivo: raggruppati per atleta
@@ -29,7 +32,8 @@ export function PersonalTab() {
       <p className="intro">
         {isCoach ? 'Programmi assegnati ai singoli atleti: ognuno vede solo i propri.' : 'Gli allenamenti che l’allenatore ha preparato apposta per te.'}
       </p>
-      {list.length === 0 && <Empty title="Nessun allenamento personalizzato">{isCoach ? 'Assegnane uno con il pulsante in basso.' : 'Quando l’allenatore te ne assegna uno, lo trovi qui.'}</Empty>}
+      {!isCoach && <Upcoming list={mine} onOpen={setOpen} />}
+      {list.length === 0 && <Empty title="Nessun allenamento personalizzato">{isTrainer ? 'Assegnane uno con il pulsante in basso.' : isCoach ? 'Li assegna chi ha il profilo Allenatore.' : 'Quando l’allenatore te ne assegna uno, lo trovi qui.'}</Empty>}
       {[...groups.entries()].map(([memberId, items]) => (
         <section key={memberId} className="personal-group">
           {isCoach && (
@@ -55,19 +59,19 @@ export function PersonalTab() {
           ))}
         </section>
       ))}
-      {isCoach && (
+      {isTrainer && (
         <Fab onClick={() => setForm(true)}>
           <Plus /> Assegna allenamento
         </Fab>
       )}
-      <AssignedSheet a={current} open={!!open} onClose={() => setOpen(undefined)} />
-      <AssignForm open={form} onClose={() => setForm(false)} />
+      <AssignedSheet a={current} open={!!open} onClose={() => setOpen(undefined)} onEdit={(x) => (setOpen(undefined), setEditing(x), setForm(true))} />
+      <AssignForm open={form} editing={editing} onClose={() => (setForm(false), setEditing(undefined))} />
     </>
   )
 }
 
-function AssignedSheet({ a, open, onClose }: { a?: Assigned; open: boolean; onClose: () => void }) {
-  const { me, isCoach } = useMe()
+function AssignedSheet({ a, open, onClose, onEdit }: { a?: Assigned; open: boolean; onClose: () => void; onEdit: (a: Assigned) => void }) {
+  const { me, isTrainer } = useMe()
   const name = useNames()
   const last = useRef(a)
   if (a) last.current = a
@@ -75,7 +79,7 @@ function AssignedSheet({ a, open, onClose }: { a?: Assigned; open: boolean; onCl
   const [note, setNote] = useState('')
   useEffect(() => setNote(x?.feedback ?? ''), [x?.id, x?.feedback])
   if (!x) return null
-  const mineToTick = x.memberId === me?.id || isCoach
+  const mineToTick = x.memberId === me?.id || isTrainer
   const done = new Set(x.done ?? [])
   const toggle = (key: string) => {
     const next = new Set(done)
@@ -89,31 +93,7 @@ function AssignedSheet({ a, open, onClose }: { a?: Assigned; open: boolean; onCl
         <p className="lead">
           <UserRound /> Per {name(x.memberId)} · da {name(x.by)}, {timeAgo(x.at)}
         </p>
-        {x.goal && <p className="notes">{x.goal}</p>}
-        <div className="plan-progress">
-          <span className="progress big">
-            <i style={{ width: `${pct(x)}%` }} />
-          </span>
-          <small>
-            {done.size} di {total(x)} sedute fatte ({pct(x)}%)
-          </small>
-        </div>
-        {x.weeks.map((w, wi) => (
-          <section key={wi} className="plan-week">
-            <h3>
-              {w.title}
-              <small>
-                {w.items.filter((_, si) => done.has(`${wi}-${si}`)).length}/{w.items.length}
-              </small>
-            </h3>
-            {w.items.map((item, si) => (
-              <label key={si} className="check-item">
-                <input type="checkbox" checked={done.has(`${wi}-${si}`)} disabled={!mineToTick} onChange={() => toggle(`${wi}-${si}`)} />
-                <span className={done.has(`${wi}-${si}`) ? 'done' : ''}>{item}</span>
-              </label>
-            ))}
-          </section>
-        ))}
+        <PlanView plan={x} done={done} canTick={mineToTick} onToggle={toggle} />
         <h3>
           <MessageSquare /> Nota per l'allenatore
         </h3>
@@ -127,8 +107,11 @@ function AssignedSheet({ a, open, onClose }: { a?: Assigned; open: boolean; onCl
         ) : (
           <p className="notes">{x.feedback || <span className="muted">Nessuna nota dall'atleta.</span>}</p>
         )}
-        {isCoach && (
+        {isTrainer && (
           <div className="board-actions">
+            <button className="btn ghost" onClick={() => onEdit(x)}>
+              <Pencil /> Modifica
+            </button>
             <button
               className="btn ghost danger"
               onClick={() => {
@@ -147,74 +130,91 @@ function AssignedSheet({ a, open, onClose }: { a?: Assigned; open: boolean; onCl
   )
 }
 
-function AssignForm({ open, onClose }: { open: boolean; onClose: () => void }) {
+function AssignForm({ open, editing, onClose }: { open: boolean; editing?: Assigned; onClose: () => void }) {
   const { me } = useMe()
   const members = useCol<Member>('members').sort((a, b) => a.name.localeCompare(b.name))
   const plans = useCol<Plan>('plans')
   const [who, setWho] = useState('')
-  const [title, setTitle] = useState('')
-  const [goal, setGoal] = useState('')
-  const [text, setText] = useState('')
-  const weeks = parsePlan(text)
-  const ok = who && title.trim() && weeks.length
-  const fromPlan = (id: string) => {
-    const p = plans.find((x) => x.id === id)
-    if (!p) return
-    setTitle(p.title)
-    setGoal(p.goal ?? '')
-    setText(toText(p))
-  }
-  const save = async () => {
-    if (!me || !ok) return
-    await setDoc<Assigned>('assigned', { id: newId(), memberId: who, title: title.trim(), goal: goal.trim() || undefined, weeks, by: me.id, at: Date.now(), done: [] })
-    setWho('')
-    setTitle('')
-    setGoal('')
-    setText('')
+  const [from, setFrom] = useState<PlanDraft>()
+  useEffect(() => {
+    if (!open) return
+    setWho(editing?.memberId ?? '')
+    setFrom(editing)
+  }, [open, editing])
+  const save = async (d: PlanDraft) => {
+    if (!me || !who) return
+    if (editing) await updateDoc<Assigned>('assigned', editing.id, { ...d, memberId: who, updatedAt: Date.now() })
+    else await setDoc<Assigned>('assigned', { ...d, id: newId(), memberId: who, by: me.id, at: Date.now(), done: [] })
     onClose()
   }
   return (
-    <Sheet open={open} onClose={onClose} title="Assegna un allenamento">
-      <div className="form">
-        <Field label="A chi">
-          <select value={who} onChange={(e) => setWho(e.target.value)}>
-            <option value="">Scegli l'atleta…</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-        {plans.length > 0 && (
-          <Field label="Parti da un programma" hint="facoltativo: poi lo modifichi per lui/lei">
-            <select defaultValue="" onChange={(e) => fromPlan(e.target.value)}>
-              <option value="">—</option>
-              {plans.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
-          </Field>
-        )}
-        <Field label="Titolo">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="es. Ripresa dopo l'infortunio" />
-        </Field>
-        <Field label="Indicazioni" hint="facoltativo">
-          <input value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="es. ritmi tranquilli, niente salite per 2 settimane" />
-        </Field>
-        <Field
-          label="Programma"
-          hint={`Una riga "Settimana …" per ogni settimana, poi una seduta per riga.${weeks.length ? ` Ora: ${weeks.length} settimane, ${weeks.reduce((s, w) => s + w.items.length, 0)} sedute.` : ''}`}
-        >
-          <textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder={"Settimana 1\n- 30' corsa lenta\n- 20' + 6 allunghi"} />
-        </Field>
-        <p className="muted small">Lo vede solo l'atleta scelto (e il direttivo). Gli arriva una notifica.</p>
-        <button className="btn big" onClick={save} disabled={!ok}>
-          <Check /> Assegna
-        </button>
-      </div>
+    <Sheet open={open} onClose={onClose} title={editing ? 'Modifica allenamento' : 'Assegna un allenamento'} wide>
+      {open && (
+        <PlanEditor
+          key={`${editing?.id ?? 'new'}-${from && 'id' in from ? from.id : 'x'}`}
+          initial={from}
+          onSave={save}
+          canSave={!!who}
+          saveLabel={editing ? 'Salva' : 'Assegna'}
+          extra={
+            <>
+              <Field label="A chi">
+                <select value={who} onChange={(e) => setWho(e.target.value)}>
+                  <option value="">Scegli l'atleta…</option>
+                  {members.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              {!editing && plans.length > 0 && (
+                <Field label="Parti da un programma" hint="facoltativo: poi lo adatti all'atleta">
+                  <select defaultValue="" onChange={(e) => setFrom(plans.find((p) => p.id === e.target.value))}>
+                    <option value="">—</option>
+                    {plans.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+              )}
+              <p className="muted small">Lo vede solo l'atleta scelto (e il direttivo). Gli arriva una notifica.</p>
+            </>
+          }
+        />
+      )}
     </Sheet>
+  )
+}
+
+/** Le prossime sedute dei tuoi allenamenti personali, in ordine di data */
+function Upcoming({ list, onOpen }: { list: Assigned[]; onOpen: (id: string) => void }) {
+  const t = today()
+  const next = useMemo(
+    () =>
+      list
+        .flatMap((a) => sessionsOf(a).filter((s) => s.date && s.date >= t && !(a.done ?? []).includes(s.key)).map((s) => ({ ...s, a })))
+        .sort((x, y) => x.date!.localeCompare(y.date!))
+        .slice(0, 3),
+    [list, t],
+  )
+  if (!next.length) return null
+  return (
+    <section className="upcoming">
+      <h2 className="sub">Prossime sedute</h2>
+      {next.map((s) => (
+        <button key={`${s.a.id}-${s.key}`} className={`cal-item ${s.date === t ? 'is-today' : ''}`} onClick={() => onOpen(s.a.id)}>
+          <i className="t-seduta" />
+          <span>
+            <b>{s.text}</b>
+            <small>
+              {s.date === t ? 'Oggi' : `${longDate(s.date!)} · ${relDays(s.date!)}`} · {s.a.title}
+            </small>
+          </span>
+        </button>
+      ))}
+    </section>
   )
 }

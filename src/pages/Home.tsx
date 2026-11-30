@@ -7,7 +7,7 @@ import { useSessions } from '../lib/sessions'
 import { useMe } from '../lib/session'
 import { certState } from './Athletes'
 import { PushInvite } from '../components/PushSettings'
-import { LatestNews, MonthChallenge, newsSeenAt } from './Club'
+import { LatestNews, newsSeenAt } from './Club'
 import type { News } from '../data/types'
 
 /** "Oggi": prossimo allenamento, gare in arrivo e cose da fare */
@@ -57,7 +57,6 @@ export function Home() {
         </Link>
       )}
 
-      <MonthChallenge compact />
     </div>
   )
 }

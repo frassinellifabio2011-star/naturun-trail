@@ -1,18 +1,17 @@
-import { BarChart3, BookOpen, Check, ChevronRight, ClipboardList, KanbanSquare, Megaphone, Pin, Plus, Trash2, Trophy, Vote as VoteIcon } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { BarChart3, BookOpen, Check, ChevronRight, KanbanSquare, Megaphone, Pin, Plus, Trash2, Vote as VoteIcon } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { deleteDoc, newId, setDoc, updateDoc, useCol, useGroup } from '../data/store'
-import type { Attendance, News, Poll, Session, Vote } from '../data/types'
+import { deleteDoc, newId, setDoc, updateDoc, useCol } from '../data/store'
+import type { News, Poll, Vote } from '../data/types'
 import { daysFrom, longDate, timeAgo, today } from '../lib/dates'
 import { useMe, useNames } from '../lib/session'
-import { MONTHS, monthChallenge } from '../lib/stats'
-import { Avatar, Empty, Field, Sheet } from '../components/ui'
+import { Empty, Field, Sheet } from '../components/ui'
 
 const SEEN = 'naturun-news-seen'
 export const markNewsSeen = () => localStorage.setItem(SEEN, String(Date.now()))
 export const newsSeenAt = () => Number(localStorage.getItem(SEEN) ?? 0)
 
-/** Club: avvisi, sondaggi, sfida del mese e collegamenti */
+/** Club: avvisi, sondaggi e collegamenti */
 export function Club() {
   const { isBoard } = useMe()
   const [newsForm, setNewsForm] = useState<News | 'new'>()
@@ -27,16 +26,7 @@ export function Club() {
       <header className="page-head">
         <h1>Club</h1>
       </header>
-      <MonthChallenge />
       <nav className="club-links">
-        <Link to="/programmi">
-          <ClipboardList />
-          <span>
-            <b>Programmi di allenamento</b>
-            <small>Schede per obiettivo</small>
-          </span>
-          <ChevronRight />
-        </Link>
         <Link to="/approfondimenti">
           <BookOpen />
           <span>
@@ -49,7 +39,7 @@ export function Club() {
           <BarChart3 />
           <span>
             <b>Statistiche</b>
-            <small>Record, km, classifiche, club Strava</small>
+            <small>Record, km, dislivello, club Strava</small>
           </span>
           <ChevronRight />
         </Link>
@@ -92,50 +82,6 @@ export function Club() {
       <NewsForm news={newsForm} onClose={() => setNewsForm(undefined)} />
       <PollForm open={pollForm} onClose={() => setPollForm(false)} />
     </div>
-  )
-}
-
-// ---------------------------------------------------------------- sfida del mese
-export function MonthChallenge({ compact }: { compact?: boolean }) {
-  const att = useGroup<Attendance>('attendance')
-  const sessions = useCol<Session>('sessions')
-  const { me } = useMe()
-  const name = useNames()
-  const month = today().slice(0, 7)
-  const rank = useMemo(() => monthChallenge(att, sessions, month), [att, sessions, month])
-  const myPos = rank.findIndex(([id]) => id === me?.id)
-  const label = MONTHS[Number(month.slice(5)) - 1]
-  if (compact && !rank.length) return null
-  return (
-    <section className={`challenge ${compact ? 'compact' : ''}`}>
-      <header>
-        <Trophy />
-        <span>
-          <b>Sfida di {label}</b>
-          <small>Chi viene di più agli allenamenti</small>
-        </span>
-      </header>
-      {rank.length === 0 ? (
-        <p className="muted small">Ancora nessuna presenza questo mese: segna "Ci sono" agli allenamenti.</p>
-      ) : (
-        <ol>
-          {rank.slice(0, 3).map(([id, n], i) => (
-            <li key={id} className={id === me?.id ? 'me' : ''}>
-              <span className="pos">{i + 1}</span>
-              <Avatar name={name(id)} size={28} />
-              <b>{name(id)}</b>
-              <span className="n">{n}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {myPos >= 3 && (
-        <p className="muted small">
-          Tu sei {myPos + 1}° con {rank[myPos][1]} presenze.
-        </p>
-      )}
-      {myPos < 0 && rank.length > 0 && <p className="muted small">Non hai ancora presenze questo mese.</p>}
-    </section>
   )
 }
 

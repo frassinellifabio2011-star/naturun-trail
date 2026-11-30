@@ -51,6 +51,7 @@ export interface Race {
   kind: 'strada' | 'trail' | 'pista' | 'altro'
   url?: string
   fee?: string // es. "15 €"
+  elevation?: number // dislivello positivo del percorso principale, in metri (D+)
   closesAt?: string // chiusura iscrizioni (AAAA-MM-GG)
   notes?: string
   status: RaceStatus
@@ -68,6 +69,7 @@ export interface Entry {
   bib?: string // pettorale
   result?: string // tempo finale, es. "1:42:10"
   position?: string
+  elevation?: number // D+ in metri del percorso fatto (se diverso da quello della gara)
   at: number
 }
 
@@ -178,14 +180,28 @@ export interface Ride {
   at: number
 }
 
-/** Programma di allenamento (plans/{id}); i progressi in plans/{id}/progress/{memberId} */
+/**
+ * Una settimana di una scheda: le sedute (items) e, per ognuna, il giorno della settimana
+ * (days[i]: 0 = lunedì … 6 = domenica; assente = giorno libero).
+ */
+export interface PlanWeek {
+  title: string
+  items: string[]
+  days?: (number | null)[]
+}
+
+/** Programma di allenamento per obiettivo (plans/{id}); i progressi in plans/{id}/progress/{memberId} */
 export interface Plan {
   id: string
   title: string
-  goal?: string
-  weeks: { title: string; items: string[] }[]
+  objective?: string // es. "Mezza maratona"
+  goal?: string // a chi è rivolto, indicazioni
+  start?: string // lunedì della prima settimana (AAAA-MM-GG): dà le date alle sedute
+  raceId?: string // gara obiettivo
+  weeks: PlanWeek[]
   by: string
   at: number
+  updatedAt?: number
 }
 export interface PlanProgress {
   id: string // = Member.id
@@ -198,8 +214,11 @@ export interface Assigned {
   id: string
   memberId: string // a chi è assegnato
   title: string
+  objective?: string
   goal?: string
-  weeks: { title: string; items: string[] }[]
+  start?: string // lunedì della prima settimana
+  raceId?: string
+  weeks: PlanWeek[]
   by: string // chi l'ha assegnato
   at: number
   done?: string[] // sedute fatte, "settimana-seduta"
