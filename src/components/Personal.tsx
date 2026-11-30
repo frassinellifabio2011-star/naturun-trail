@@ -1,7 +1,8 @@
-import { Check, ClipboardList, MessageSquare, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
+import { CalendarDays, Check, ClipboardList, MessageSquare, Pencil, Plus, Trash2, UserRound } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { deleteDoc, newId, setDoc, updateDoc, useCol, useWhere } from '../data/store'
-import type { Assigned, Member, Plan } from '../data/types'
+import type { Assigned, Member, Plan, Session } from '../data/types'
+import { MyCalendar } from './MyCalendar'
 import { longDate, relDays, timeAgo, today } from '../lib/dates'
 import { sessionsOf, totalSessions } from '../lib/plans'
 import { useMe, useNames } from '../lib/session'
@@ -13,8 +14,10 @@ const total = (a: Assigned) => totalSessions(a)
 const pct = (a: Assigned) => Math.round(((a.done?.length ?? 0) / Math.max(1, total(a))) * 100)
 
 /** Scheda "Per me": gli allenamenti che l'allenatore ha assegnato a te (o, per il direttivo, a tutti) */
-export function PersonalTab() {
+export function PersonalTab({ onOpenSession }: { onOpenSession: (s: Session) => void }) {
   const { me, isCoach, isTrainer } = useMe()
+  // atleti: si parte dal calendario; staff: dall'elenco degli atleti
+  const [view, setView] = useState<'calendario' | 'schede'>(() => (isCoach ? 'schede' : 'calendario'))
   const mine = useWhere<Assigned>('assigned', 'memberId', me?.id)
   const all = useCol<Assigned>(isCoach ? 'assigned' : undefined)
   const name = useNames()
@@ -27,8 +30,41 @@ export function PersonalTab() {
   const groups = new Map<string, Assigned[]>()
   for (const a of [...list].sort((x, y) => y.at - x.at)) groups.set(a.memberId, [...(groups.get(a.memberId) ?? []), a])
 
+  const sheets = (
+    <>
+      <AssignedSheet a={current} open={!!open} onClose={() => setOpen(undefined)} onEdit={(x) => (setOpen(undefined), setEditing(x), setForm(true))} />
+      <AssignForm open={form} editing={editing} onClose={() => (setForm(false), setEditing(undefined))} />
+    </>
+  )
+  const switcher = (
+    <div className="segmented small my-cal-switch" role="tablist">
+      {(isCoach ? (['schede', 'calendario'] as const) : (['calendario', 'schede'] as const)).map((v) => (
+        <button key={v} role="tab" className={view === v ? 'on' : ''} onClick={() => setView(v)}>
+          {v === 'calendario' ? (
+            <>
+              <CalendarDays /> {isCoach ? 'Il mio calendario' : 'Calendario'}
+            </>
+          ) : (
+            <>
+              <ClipboardList /> {isCoach ? 'Atleti' : 'Le mie schede'}
+            </>
+          )}
+        </button>
+      ))}
+    </div>
+  )
+  if (view === 'calendario')
+    return (
+      <>
+        {switcher}
+        <p className="intro">I tuoi allenamenti personali, quelli di gruppo a cui hai detto “ci sono” e le gare a cui partecipi.</p>
+        <MyCalendar onOpenAssigned={(id) => setOpen(id)} onOpenSession={onOpenSession} />
+        {sheets}
+      </>
+    )
   return (
     <>
+      {switcher}
       <p className="intro">
         {isCoach ? 'Programmi assegnati ai singoli atleti: ognuno vede solo i propri.' : 'Gli allenamenti che l’allenatore ha preparato apposta per te.'}
       </p>
@@ -64,8 +100,7 @@ export function PersonalTab() {
           <Plus /> Assegna allenamento
         </Fab>
       )}
-      <AssignedSheet a={current} open={!!open} onClose={() => setOpen(undefined)} onEdit={(x) => (setOpen(undefined), setEditing(x), setForm(true))} />
-      <AssignForm open={form} editing={editing} onClose={() => (setForm(false), setEditing(undefined))} />
+      {sheets}
     </>
   )
 }

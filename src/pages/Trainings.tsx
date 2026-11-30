@@ -54,7 +54,7 @@ export function Trainings() {
           {isCoach ? 'Personali' : 'Per me'}
         </button>
       </div>
-      {tab === 'perme' && <PersonalTab />}
+      {tab === 'perme' && <PersonalTab onOpenSession={setOpen} />}
       {tab === 'programmi' && isTrainer && <PlansTab />}
       {(tab === 'settimanale' || tab === 'weekend') && (
         <>

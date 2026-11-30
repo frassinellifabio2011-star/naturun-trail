@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom'
 import { CalendarDays, Check, ChevronRight, Clock, Columns3, ExternalLink, MapPin, Pencil, Plus, Trash2, Trophy, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { deleteDoc, newId, setDoc, updateDoc, useCol, useDocument, useGroup } from '../data/store'
@@ -12,7 +13,11 @@ import { MonthCalendar } from '../components/MonthCalendar'
 export function Races() {
   const races = useCol<Race>('races')
   const { me, isBoard } = useMe()
-  const [open, setOpen] = useState<string>()
+  const [params, setParams] = useSearchParams()
+  const [open, setOpen] = useState<string | undefined>(() => params.get('gara') ?? undefined)
+  useEffect(() => {
+    if (params.get('gara')) setParams({}, { replace: true })
+  }, [params, setParams])
   const [form, setForm] = useState<Race | 'new'>()
   const [col, setCol] = useState(1) // su telefono si parte da "Iscrizioni aperte"
   const [view, setView] = useState<'colonne' | 'calendario'>(() => (localStorage.getItem('naturun-races-view') === 'calendario' ? 'calendario' : 'colonne'))

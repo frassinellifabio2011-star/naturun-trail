@@ -1,0 +1,65 @@
+import { useNavigate } from 'react-router-dom'
+import { useCol, useGroup, useWhere } from '../data/store'
+import type { Assigned, Attendance, Entry, Race, Session } from '../data/types'
+import { sessionsOf } from '../lib/plans'
+import { useSessions } from '../lib/sessions'
+import { useMe } from '../lib/session'
+import { MonthCalendar, type CalEvent } from './MonthCalendar'
+
+/**
+ * Il mio calendario: le sedute dei miei allenamenti personali, gli allenamenti di gruppo
+ * a cui ho detto "ci sono" e le gare a cui partecipo.
+ */
+export function MyCalendar({ onOpenAssigned, onOpenSession }: { onOpenAssigned: (id: string) => void; onOpenSession: (s: Session) => void }) {
+  const { me } = useMe()
+  const nav = useNavigate()
+  const assigned = useWhere<Assigned>('assigned', 'memberId', me?.id)
+  const sessions = useSessions(8)
+  const going = new Set(useGroup<Attendance>('attendance').filter((a) => a.id === me?.id && a.going).map((a) => a.parentId))
+  const races = useCol<Race>('races')
+  const entries = new Map(useGroup<Entry>('entries').filter((e) => e.id === me?.id).map((e) => [e.parentId, e]))
+
+  const events: CalEvent[] = []
+  for (const a of assigned)
+    for (const s of sessionsOf(a))
+      if (s.date) {
+        const done = a.done?.includes(s.key)
+        events.push({ id: `a|${a.id}`, date: s.date, label: s.text, sub: `${a.title}${done ? ' · fatta' : ''}`, tone: done ? 'fatta' : 'seduta' })
+      }
+  for (const s of sessions)
+    if (going.has(s.id) && !s.cancelled) events.push({ id: `s|${s.id}`, date: s.date, label: s.title, sub: `Di gruppo · ${s.time} · ${s.place}`, tone: 'gruppo' })
+  for (const r of races) {
+    const e = entries.get(r.id)
+    if (!e || r.status === 'proposta') continue
+    const bits = [e.distance, e.registered ? 'iscritto' : 'iscrizione da fare', e.bib && `pettorale ${e.bib}`, e.result && `tempo ${e.result}`]
+    events.push({ id: `r|${r.id}`, date: r.date, label: r.title, sub: bits.filter(Boolean).join(' · '), tone: e.registered ? 'iscritti' : 'aperta' })
+  }
+  // id unici per React: più sedute della stessa scheda nello stesso giorno
+  const seen = new Map<string, number>()
+  for (const ev of events) {
+    const n = seen.get(ev.id + ev.date) ?? 0
+    seen.set(ev.id + ev.date, n + 1)
+    ev.id = `${ev.id}|${ev.date}|${n}`
+  }
+
+  return (
+    <MonthCalendar
+      events={events}
+      legend={[
+        { tone: 'seduta', label: 'Il mio allenamento' },
+        { tone: 'gruppo', label: 'Di gruppo (ci sono)' },
+        { tone: 'iscritti', label: 'Gara, iscritto' },
+        { tone: 'aperta', label: 'Gara, iscrizione da fare' },
+      ]}
+      onPick={(id) => {
+        const [kind, ref] = id.split('|')
+        if (kind === 'a') onOpenAssigned(ref)
+        else if (kind === 's') {
+          const s = sessions.find((x) => x.id === ref)
+          if (s) onOpenSession(s)
+        } else nav(`/gare?gara=${ref}`)
+      }}
+      empty="Niente in programma questo mese."
+    />
+  )
+}

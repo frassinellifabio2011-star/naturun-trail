@@ -2542,6 +2542,7 @@ fieldset.reg legend {
   --t-iscritti: #1d7a3e;
   --t-conclusa: #8a8a86;
   --t-seduta: #0b0b0b;
+  --t-gruppo: #0f7f86;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -2550,6 +2551,7 @@ fieldset.reg legend {
     --t-iscritti: #5fc27f;
     --t-conclusa: #6e6e6b;
     --t-seduta: #f3f3f1;
+    --t-gruppo: #4cc3cb;
   }
 }
 .view-switch {
@@ -2628,6 +2630,9 @@ fieldset.reg legend {
 }
 .t-conclusa {
   --t: var(--t-conclusa);
+}
+.t-gruppo {
+  --t: var(--t-gruppo);
 }
 .t-seduta,
 .t-fatta,
@@ -3179,4 +3184,8 @@ img.avatar.photo {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.my-cal-switch {
+  margin-bottom: 14px;
 }
