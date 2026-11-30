@@ -92,7 +92,8 @@ async function notify(key, memberIds, kind, title, body, url, { waitForPhone = f
 
 // ---------- prova: un avviso a tutti i telefoni iscritti, poi basta
 if (process.env.TEST === '1') {
-  const targets = tokens.filter((t) => activeMembers.has(t.memberId))
+  const only = (process.env.ONLY ?? '').trim().toLowerCase()
+  const targets = tokens.filter((t) => activeMembers.has(t.memberId) && (!only || (nameOf.get(t.memberId) ?? '').toLowerCase().includes(only)))
   console.log(`Prova: ${targets.length} telefoni iscritti (${[...new Set(targets.map((t) => nameOf.get(t.memberId)))].join(', ') || 'nessuno'})`)
   if (targets.length) {
     const res = await admin.messaging().sendEachForMulticast({

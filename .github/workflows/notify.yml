@@ -15,6 +15,10 @@ on:
         description: 'Manda subito un messaggio di prova a tutti i telefoni iscritti'
         type: boolean
         default: false
+      only:
+        description: 'Prova solo a chi ha questo nome (facoltativo, es. Fabio)'
+        type: string
+        default: ''
 
 concurrency:
   group: notify
@@ -34,3 +38,4 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}
           TEST: ${{ inputs.test && '1' || '0' }}
+          ONLY: ${{ inputs.only }}
