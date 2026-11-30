@@ -14,14 +14,14 @@ const total = (a: Assigned) => totalSessions(a)
 const pct = (a: Assigned) => Math.round(((a.done?.length ?? 0) / Math.max(1, total(a))) * 100)
 
 /** Scheda "Per me": gli allenamenti che l'allenatore ha assegnato a te (o, per il direttivo, a tutti) */
-export function PersonalTab({ onOpenSession }: { onOpenSession: (s: Session) => void }) {
+export function PersonalTab({ onOpenSession, initialOpen }: { onOpenSession: (s: Session) => void; initialOpen?: string }) {
   const { me, isCoach, isTrainer } = useMe()
   // atleti: si parte dal calendario; staff: dall'elenco degli atleti
   const [view, setView] = useState<'calendario' | 'schede'>(() => (isCoach ? 'schede' : 'calendario'))
   const mine = useWhere<Assigned>('assigned', 'memberId', me?.id)
   const all = useCol<Assigned>(isCoach ? 'assigned' : undefined)
   const name = useNames()
-  const [open, setOpen] = useState<string>()
+  const [open, setOpen] = useState<string | undefined>(initialOpen)
   const [form, setForm] = useState(false)
   const [editing, setEditing] = useState<Assigned>()
   const list = isCoach ? all : mine

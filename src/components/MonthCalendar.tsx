@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { addDays, iso, longDate, parse, today } from '../lib/dates'
+import { addDays, iso, longDate, parse, relDays, today } from '../lib/dates'
 
 export interface CalEvent {
   id: string
@@ -24,12 +24,14 @@ export function MonthCalendar({
   onPick,
   startMonth,
   empty,
+  compact,
 }: {
   events: CalEvent[]
   legend: { tone: string; label: string }[]
   onPick: (id: string) => void
   startMonth?: string // AAAA-MM
   empty?: ReactNode
+  compact?: boolean // sotto, invece dell'elenco del mese, i prossimi 3 impegni
 }) {
   const [ym, setYm] = useState(() => startMonth ?? today().slice(0, 7))
   const [day, setDay] = useState<string>()
@@ -50,8 +52,9 @@ export function MonthCalendar({
     setDay(undefined)
   }
   const monthEvents = events.filter((e) => e.date.startsWith(ym)).sort((a, b) => a.date.localeCompare(b.date))
-  const list = day ? (byDate.get(day) ?? []) : monthEvents
   const t = today()
+  const upcoming = [...events].filter((e) => e.date >= t).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 3)
+  const list = day ? (byDate.get(day) ?? []) : compact ? upcoming : monthEvents
 
   return (
     <div className="cal">
@@ -103,7 +106,7 @@ export function MonthCalendar({
         })}
       </div>
       <div className="cal-list">
-        <h3>{day ? longDate(day) : `In ${MONTHS[first.getMonth()].toLowerCase()}`}</h3>
+        <h3>{day ? longDate(day) : compact ? 'Prossimi impegni' : `In ${MONTHS[first.getMonth()].toLowerCase()}`}</h3>
         {list.length === 0 && <p className="muted small">{empty ?? 'Niente in programma.'}</p>}
         {list.map((e) => (
           <button key={e.id} className="cal-item" onClick={() => onPick(e.id)}>
@@ -111,7 +114,7 @@ export function MonthCalendar({
             <span>
               <b>{e.label}</b>
               <small>
-                {day ? '' : `${longDate(e.date)}`}
+                {day ? '' : `${compact ? relDays(e.date) : longDate(e.date)}`}
                 {e.sub ? `${day ? '' : ' · '}${e.sub}` : ''}
               </small>
             </span>

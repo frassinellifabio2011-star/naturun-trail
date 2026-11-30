@@ -18,10 +18,13 @@ export function Trainings() {
   const { me, isCoach, isTrainer } = useMe()
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState<'settimanale' | 'weekend' | 'programmi' | 'perme'>(() =>
-    params.get('tab') === 'programmi' ? 'programmi' : params.get('tab') === 'perme' ? 'perme' : [0, 5, 6].includes(new Date().getDay()) ? 'weekend' : 'settimanale',
+    params.get('tab') === 'programmi' ? 'programmi' : params.get('tab') === 'perme' || params.get('scheda') ? 'perme' : [0, 5, 6].includes(new Date().getDay()) ? 'weekend' : 'settimanale',
   )
+  // aperti da un altro punto dell'app (es. il calendario in Oggi)
+  const [openAssigned] = useState(() => params.get('scheda') ?? undefined)
+  const [openSession, setOpenSession] = useState(() => params.get('seduta') ?? undefined)
   useEffect(() => {
-    if (params.get('tab')) setParams({}, { replace: true })
+    if (params.get('tab') || params.get('scheda') || params.get('seduta')) setParams({}, { replace: true })
   }, [params, setParams])
   // i programmi li vede solo l'allenatore
   useEffect(() => {
@@ -30,6 +33,15 @@ export function Trainings() {
   const [open, setOpen] = useState<Session>()
   const [form, setForm] = useState<Session | 'new'>()
   const [fixed, setFixed] = useState(false)
+  useEffect(() => {
+    if (!openSession) return
+    const s = all.find((x) => x.id === openSession)
+    if (s) {
+      setTab(s.kind)
+      setOpen(s)
+      setOpenSession(undefined)
+    }
+  }, [openSession, all])
   const list = all.filter((s) => s.kind === tab)
   const current = open && all.find((s) => s.id === open.id)
 
@@ -54,7 +66,7 @@ export function Trainings() {
           {isCoach ? 'Personali' : 'Per me'}
         </button>
       </div>
-      {tab === 'perme' && <PersonalTab onOpenSession={setOpen} />}
+      {tab === 'perme' && <PersonalTab onOpenSession={setOpen} initialOpen={openAssigned} />}
       {tab === 'programmi' && isTrainer && <PlansTab />}
       {(tab === 'settimanale' || tab === 'weekend') && (
         <>

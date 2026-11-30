@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { useCol, useGroup, useWhere } from '../data/store'
 import type { Assigned, Attendance, Entry, Race, Session } from '../data/types'
+import { today } from '../lib/dates'
 import { sessionsOf } from '../lib/plans'
 import { useSessions } from '../lib/sessions'
 import { useMe } from '../lib/session'
@@ -10,7 +11,7 @@ import { MonthCalendar, type CalEvent } from './MonthCalendar'
  * Il mio calendario: le sedute dei miei allenamenti personali, gli allenamenti di gruppo
  * a cui ho detto "ci sono" e le gare a cui partecipo.
  */
-export function MyCalendar({ onOpenAssigned, onOpenSession }: { onOpenAssigned: (id: string) => void; onOpenSession: (s: Session) => void }) {
+export function MyCalendar({ onOpenAssigned, onOpenSession, compact }: { onOpenAssigned: (id: string) => void; onOpenSession: (s: Session) => void; compact?: boolean }) {
   const { me } = useMe()
   const nav = useNavigate()
   const assigned = useWhere<Assigned>('assigned', 'memberId', me?.id)
@@ -42,8 +43,15 @@ export function MyCalendar({ onOpenAssigned, onOpenSession }: { onOpenAssigned: 
     ev.id = `${ev.id}|${ev.date}|${n}`
   }
 
+  // se questo mese non ha più niente, si parte dal mese del prossimo impegno
+  const t = today()
+  const next = events.filter((e) => e.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0]
+  const start = next && next.date.slice(0, 7) !== t.slice(0, 7) && !events.some((e) => e.date >= t && e.date.startsWith(t.slice(0, 7))) ? next.date.slice(0, 7) : t.slice(0, 7)
+
   return (
     <MonthCalendar
+      key={start}
+      startMonth={start}
       events={events}
       legend={[
         { tone: 'seduta', label: 'Il mio allenamento' },
@@ -59,7 +67,8 @@ export function MyCalendar({ onOpenAssigned, onOpenSession }: { onOpenAssigned: 
           if (s) onOpenSession(s)
         } else nav(`/gare?gara=${ref}`)
       }}
-      empty="Niente in programma questo mese."
+      empty={compact ? 'Niente in programma: di’ “ci sono” a un allenamento o partecipa a una gara.' : 'Niente in programma questo mese.'}
+      compact={compact}
     />
   )
 }

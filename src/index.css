@@ -3189,3 +3189,6 @@ img.avatar.photo {
 .my-cal-switch {
   margin-bottom: 14px;
 }
+.home .cal-list {
+  padding-bottom: 0;
+}

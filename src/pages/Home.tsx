@@ -1,18 +1,20 @@
-import { AlertTriangle, ChevronRight, Clock, Flag, MapPin, Megaphone, Vote as VoteIcon } from 'lucide-react'
-import { Link } from 'react-router-dom'
-import { useCol, useDocument, useGroup } from '../data/store'
-import type { Entry, Member, MemberPrivate, Poll, Race } from '../data/types'
+import { AlertTriangle, CalendarDays, ChevronRight, Clock, Flag, MapPin, Megaphone, Vote as VoteIcon } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { useCol, useDocument } from '../data/store'
+import type { Member, MemberPrivate, Poll, Race } from '../data/types'
 import { longDate, relDays, today } from '../lib/dates'
 import { useSessions } from '../lib/sessions'
 import { useMe } from '../lib/session'
 import { certState } from './Athletes'
 import { PushInvite } from '../components/PushSettings'
+import { MyCalendar } from '../components/MyCalendar'
 import { isClosed, markNewsSeen, NewsList, PollCard } from './Club'
 import { useEffect } from 'react'
 
 /** "Oggi": prossimo allenamento, gare in arrivo e cose da fare */
 export function Home() {
   const { me, isBoard } = useMe()
+  const nav = useNavigate()
   const sessions = useSessions(2).filter((s) => !s.cancelled)
   const races = useCol<Race>('races')
   const myPriv = useDocument<MemberPrivate>('members_private', me?.id) ?? undefined
@@ -61,7 +63,15 @@ export function Home() {
         </Link>
       )}
 
-      <MyRaces />
+      <section className="home-block">
+        <div className="section-head">
+          <h2>
+            <CalendarDays /> Il mio calendario
+          </h2>
+          <Link to="/allenamenti?tab=perme">Apri</Link>
+        </div>
+        <MyCalendar compact onOpenAssigned={(id) => nav(`/allenamenti?scheda=${id}`)} onOpenSession={(x) => nav(`/allenamenti?seduta=${encodeURIComponent(x.id)}`)} />
+      </section>
 
       <section className="home-block">
         <div className="section-head">
@@ -76,51 +86,6 @@ export function Home() {
       <OpenPolls />
     </div>
   )
-}
-
-/** Le gare a cui partecipi nei prossimi due mesi */
-function MyRaces() {
-  const { me } = useMe()
-  const races = useCol<Race>('races')
-  const mine = new Map(useGroup<Entry>('entries').filter((e) => e.id === me?.id).map((e) => [e.parentId, e]))
-  const t = today()
-  const list = races
-    .filter((r) => mine.has(r.id) && r.date >= t && r.status !== 'conclusa' && r.date <= addMonths(t, 2))
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .slice(0, 3)
-  if (!list.length) return null
-  return (
-    <section className="home-block">
-      <div className="section-head">
-        <h2>
-          <Flag /> Le tue gare
-        </h2>
-        <Link to="/gare">Tutte</Link>
-      </div>
-      <div className="mini-races">
-        {list.map((r) => {
-          const e = mine.get(r.id)!
-          return (
-            <Link key={r.id} to="/gare" className="mini-race">
-              <span>
-                <b>{r.title}</b>
-                <small>
-                  {longDate(r.date)} · {relDays(r.date)}
-                  {e.distance ? ` · ${e.distance}` : ''}
-                </small>
-              </span>
-              <i className={e.registered ? 'on' : ''}>{e.registered ? 'iscritto' : 'ci vai'}</i>
-            </Link>
-          )
-        })}
-      </div>
-    </section>
-  )
-}
-const addMonths = (d: string, n: number) => {
-  const x = new Date(`${d}T12:00:00`)
-  x.setMonth(x.getMonth() + n)
-  return x.toISOString().slice(0, 10)
 }
 
 /** Sondaggi aperti: si vota da qui */
