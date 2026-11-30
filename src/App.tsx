@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { HashRouter, Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { Avatar, Logo } from './components/ui'
 import { useMe } from './lib/session'
+import { refreshPush } from './lib/push'
 import { Athletes } from './pages/Athletes'
 import { Board } from './pages/Board'
 import { Home } from './pages/Home'
@@ -27,7 +28,11 @@ export default function App() {
 }
 
 function Shell() {
-  const { me, isBoard, state } = useMe()
+  const { me, isBoard, state, user } = useMe()
+  // notifiche: a ogni apertura il telefono si ri-registra (se le aveva attivate)
+  useEffect(() => {
+    if (state === 'active' && me && user) refreshPush(user.uid, me.id)
+  }, [state, me?.id, user?.uid]) // eslint-disable-line react-hooks/exhaustive-deps
   if (state !== 'active' || !me) return <Login />
   return <Inner isBoard={isBoard} name={me.name} id={me.id} />
 }

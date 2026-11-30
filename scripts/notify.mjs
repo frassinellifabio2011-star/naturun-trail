@@ -78,7 +78,11 @@ async function notify(key, memberIds, kind, title, body, url, { waitForPhone = f
     })
     res.responses.forEach((r, i) => {
       const code = r.error?.code ?? ''
-      if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(code)) badTokens.add(targets[i])
+      if (!code) return
+      const t = tokens.find((x) => x.id === targets[i])
+      console.log(`   non consegnata a ${(nameOf.get(t?.memberId) ?? '?').split(' ')[0]}: ${code}`)
+      // solo i token che Google dice non più validi (non gli errori passeggeri)
+      if (/registration-token-not-registered|invalid-registration-token/.test(code)) badTokens.add(targets[i])
     })
     console.log(`→ ${title} · ${body} — ${res.successCount}/${targets.length} telefoni`)
     count++

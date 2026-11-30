@@ -87,6 +87,33 @@ export async function enablePush(uid: string, memberId: string) {
   write({ token, prefs })
 }
 
+/**
+ * All'apertura dell'app: se su questo telefono le notifiche erano attive, lo ri-registra.
+ * Serve quando Google cambia il token o quando il server lo ha tolto perché non valido:
+ * altrimenti il telefono crederebbe di essere iscritto senza ricevere più niente.
+ */
+export async function refreshPush(uid: string, memberId: string) {
+  if (isDemo || !local || !('Notification' in window)) return
+  // permesso tolto dalle impostazioni del telefono: l'app deve mostrare "attiva" di nuovo
+  if (Notification.permission !== 'granted') {
+    const t = local.token
+    write(null)
+    await deleteDoc('tokens', t).catch(() => {})
+    return
+  }
+  try {
+    if (!(await isSupported())) return
+    const reg = await registration()
+    const token = await getToken(getMessaging(app), { vapidKey: VAPID, serviceWorkerRegistration: reg })
+    const prefs = local.prefs
+    await setDoc<PushToken>('tokens', { id: token, uid, memberId, prefs, device: navigator.userAgent.slice(0, 120), at: Date.now() })
+    if (local.token !== token) deleteDoc('tokens', local.token).catch(() => {})
+    write({ token, prefs })
+  } catch (e) {
+    console.warn('Notifiche: ri-registrazione non riuscita', e)
+  }
+}
+
 export async function setPushPrefs(prefs: PushPrefs) {
   if (!local) return
   write({ ...local, prefs })
