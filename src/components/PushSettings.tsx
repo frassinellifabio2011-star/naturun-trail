@@ -7,7 +7,7 @@ import { useMe } from '../lib/session'
 const LABELS: Record<keyof PushPrefs, [string, string]> = {
   gare: ['Gare', 'Nuove gare proposte e iscrizioni aperte'],
   scadenze: ['Scadenze', 'Iscrizioni in chiusura, certificato medico'],
-  allenamenti: ['Allenamenti', 'Promemoria alle 18 del giorno prima'],
+  allenamenti: ['Allenamenti', 'Promemoria alle 18 del giorno prima e allenamenti assegnati a te dall’allenatore'],
   avvisi: ['Avvisi', 'Comunicazioni e sondaggi del direttivo, sfida del mese'],
 }
 

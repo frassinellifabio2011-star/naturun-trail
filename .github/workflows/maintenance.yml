@@ -9,6 +9,7 @@ on:
         type: choice
         options:
           - delete-proposals
+          - retry-personal
       dry_run:
         description: 'Solo prova: mostra cosa farebbe'
         type: boolean

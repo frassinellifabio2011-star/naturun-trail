@@ -7,6 +7,7 @@
 //   ISCRIZIONI IN CHIUSURA   → chi non ha ancora aderito      (2 giorni prima, dalle 9)
 //   CERTIFICATO IN SCADENZA  → l'atleta e il direttivo        (30 e 7 giorni prima, e il giorno stesso, dalle 9)
 //   ALLENAMENTO DOMANI       → tutti                          (il giorno prima, dalle 18)
+//   ALLENAMENTO ASSEGNATO    → l'atleta                       (appena l'allenatore lo assegna; aspetta se non ha telefoni iscritti)
 //
 // Prova senza mandare niente: DRY_RUN=1 node scripts/notify.mjs
 import admin from 'firebase-admin'
@@ -55,12 +56,20 @@ console.log(`Nel database: ${races.length} gare, ${news.length} avvisi, ${polls.
 
 let count = 0
 const badTokens = new Set()
-/** Manda un avviso una volta sola. kind = gare | scadenze | allenamenti (preferenze del telefono) */
-async function notify(key, memberIds, kind, title, body, url) {
+/**
+ * Manda un avviso una volta sola. kind = gare | scadenze | allenamenti | avvisi (preferenze del telefono).
+ * waitForPhone: per gli avvisi personali, se la persona non ha ancora un telefono iscritto
+ * non lo segniamo come mandato: parte appena attiva le notifiche.
+ */
+async function notify(key, memberIds, kind, title, body, url, { waitForPhone = false } = {}) {
   const safeKey = key.replace(/\//g, '_')
   if (sent.has(safeKey)) return
-  sent.add(safeKey)
   const targets = tokens.filter((t) => memberIds.has(t.memberId) && activeMembers.has(t.memberId) && t.prefs?.[kind] !== false).map((t) => t.id)
+  if (waitForPhone && !targets.length && !firstRun) {
+    console.log(`(in attesa: nessun telefono iscritto) ${title} · ${body}`)
+    return
+  }
+  sent.add(safeKey)
   if (!firstRun && targets.length && !DRY) {
     const res = await admin.messaging().sendEachForMulticast({
       tokens: targets,
@@ -74,7 +83,7 @@ async function notify(key, memberIds, kind, title, body, url) {
     console.log(`→ ${title} · ${body} — ${res.successCount}/${targets.length} telefoni`)
     count++
   } else console.log(`${firstRun ? '(primo giro, non mandata)' : DRY ? '(prova)' : '(nessun telefono)'} ${title} · ${body}`)
-  if (!DRY) await db.collection('notify_log').doc(safeKey).set({ at: Date.now(), title, body })
+  if (!DRY) await db.collection('notify_log').doc(safeKey).set({ at: Date.now(), title, body, phones: targets.length })
 }
 
 // ---------- prova: un avviso a tutti i telefoni iscritti, poi basta
@@ -125,9 +134,11 @@ for (const p of polls) if (recent(p.at)) await notify(`poll-${p.id}`, activeMemb
 for (const a of articles)
   if (recent(a.at)) await notify(`article-${a.id}`, activeMembers, 'avvisi', 'Nuovo approfondimento', `${a.title} (${a.category === 'alimentazione' ? 'alimentazione' : a.category === 'tecnica' ? 'tecnica' : 'da leggere'})`, '#/approfondimenti')
 
-// allenamenti personalizzati: solo all'atleta a cui sono assegnati
+// allenamenti personalizzati: solo all'atleta a cui sono assegnati.
+// Se non ha ancora attivato le notifiche, l'avviso aspetta (fino a 7 giorni).
 for (const a of assigned)
-  if (recent(a.at)) await notify(`assigned-${a.id}`, new Set([a.memberId]), 'allenamenti', 'Nuovo allenamento per te', `${nameOf.get(a.by) ?? 'L’allenatore'} ti ha preparato: ${a.title}`, '#/allenamenti')
+  if (Date.now() - a.at < 7 * 86400e3)
+    await notify(`assigned-${a.id}`, new Set([a.memberId]), 'allenamenti', 'Nuovo allenamento per te', `${nameOf.get(a.by) ?? 'L’allenatore'} ti ha preparato: ${a.title}`, '#/allenamenti', { waitForPhone: true })
 
 // ---------- quota sociale: il 1° di febbraio, marzo e aprile a chi non l'ha ancora pagata
 const YEAR = Number(TODAY.slice(0, 4))

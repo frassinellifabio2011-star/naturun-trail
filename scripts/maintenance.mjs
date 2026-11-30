@@ -1,5 +1,7 @@
 // Operazioni di manutenzione sul database, lanciate a mano da GitHub → Actions → Manutenzione.
 //   TASK=delete-proposals   cancella tutte le gare nella colonna "Proposte" (con adesioni e commenti)
+//   TASK=retry-personal     rimanda gli avvisi "nuovo allenamento per te" degli ultimi 7 giorni
+//                           finiti a vuoto (l'atleta non aveva ancora un telefono iscritto)
 // Con DRY_RUN=1 mostra solo cosa farebbe.
 import admin from 'firebase-admin'
 
@@ -25,6 +27,11 @@ if (TASK === 'delete-proposals') {
     n++
   }
   console.log(`Cancellate ${n} gare proposte.`)
+} else if (TASK === 'retry-personal') {
+  const logs = (await db.collection('notify_log').get()).docs.filter((d) => d.id.startsWith('assigned-') && !d.data().phones && Date.now() - d.data().at < 7 * 86400e3)
+  for (const d of logs) console.log(`  - ${d.data().title} · ${d.data().body}`)
+  if (!DRY) for (const d of logs) await d.ref.delete()
+  console.log(`${DRY ? 'Da rimandare' : 'Rimessi in coda'}: ${logs.length}`)
 } else {
   console.log(`Operazione sconosciuta: ${TASK}`)
   process.exit(1)
