@@ -11,7 +11,17 @@ import { MonthCalendar, type CalEvent } from './MonthCalendar'
  * Il mio calendario: le sedute dei miei allenamenti personali, gli allenamenti di gruppo
  * a cui ho detto "ci sono" e le gare a cui partecipo.
  */
-export function MyCalendar({ onOpenAssigned, onOpenSession, compact }: { onOpenAssigned: (id: string) => void; onOpenSession: (s: Session) => void; compact?: boolean }) {
+export function MyCalendar({
+  onOpenAssigned,
+  onOpenSession,
+  compact,
+  fixed,
+}: {
+  onOpenAssigned: (id: string) => void
+  onOpenSession: (s: Session) => void
+  compact?: boolean
+  fixed?: boolean // anche gli allenamenti fissi della settimana, pure se non hai ancora risposto
+}) {
   const { me } = useMe()
   const nav = useNavigate()
   const assigned = useWhere<Assigned>('assigned', 'memberId', me?.id)
@@ -27,8 +37,11 @@ export function MyCalendar({ onOpenAssigned, onOpenSession, compact }: { onOpenA
         const done = a.done?.includes(s.key)
         events.push({ id: `a|${a.id}`, date: s.date, label: s.text, sub: `${a.title}${done ? ' · fatta' : ''}`, tone: done ? 'fatta' : 'seduta' })
       }
-  for (const s of sessions)
-    if (going.has(s.id) && !s.cancelled) events.push({ id: `s|${s.id}`, date: s.date, label: s.title, sub: `Di gruppo · ${s.time} · ${s.place}`, tone: 'gruppo' })
+  for (const s of sessions) {
+    if (s.cancelled) continue
+    if (going.has(s.id)) events.push({ id: `s|${s.id}`, date: s.date, label: s.title, sub: `Di gruppo · ${s.time} · ${s.place}`, tone: 'gruppo' })
+    else if (fixed && s.kind === 'settimanale') events.push({ id: `s|${s.id}`, date: s.date, label: s.title, sub: `Allenamento fisso · ${s.time} · ${s.place}`, tone: 'fisso' })
+  }
   for (const r of races) {
     const e = entries.get(r.id)
     if (!e || r.status === 'proposta') continue
@@ -55,6 +68,7 @@ export function MyCalendar({ onOpenAssigned, onOpenSession, compact }: { onOpenA
       events={events}
       legend={[
         { tone: 'seduta', label: 'Il mio allenamento' },
+        ...(fixed ? [{ tone: 'fisso', label: 'Allenamento fisso' }] : []),
         { tone: 'gruppo', label: 'Di gruppo (ci sono)' },
         { tone: 'iscritti', label: 'Gara, iscritto' },
         { tone: 'aperta', label: 'Gara, iscrizione da fare' },

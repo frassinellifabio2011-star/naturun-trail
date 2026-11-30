@@ -2634,6 +2634,19 @@ fieldset.reg legend {
 .t-gruppo {
   --t: var(--t-gruppo);
 }
+.t-fisso {
+  --t: var(--t-gruppo);
+}
+/* allenamento fisso a cui non hai ancora risposto: barretta vuota */
+.cal-legend i.t-fisso,
+.cal-item > i.t-fisso,
+.cal-day .bars i.t-fisso {
+  background: transparent;
+  border: 1.5px solid var(--t);
+}
+.cal-day .bars i.t-fisso {
+  height: 7px;
+}
 .t-seduta,
 .t-fatta,
 .t-dafare {

@@ -70,7 +70,7 @@ export function Home() {
           </h2>
           <Link to="/allenamenti?tab=perme">Apri</Link>
         </div>
-        <MyCalendar compact onOpenAssigned={(id) => nav(`/allenamenti?scheda=${id}`)} onOpenSession={(x) => nav(`/allenamenti?seduta=${encodeURIComponent(x.id)}`)} />
+        <MyCalendar compact fixed onOpenAssigned={(id) => nav(`/allenamenti?scheda=${id}`)} onOpenSession={(x) => nav(`/allenamenti?seduta=${encodeURIComponent(x.id)}`)} />
       </section>
 
       <section className="home-block">
