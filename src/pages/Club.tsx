@@ -1,7 +1,7 @@
-import { BarChart3, BookOpen, Check, ChevronRight, KanbanSquare, Megaphone, Pin, Plus, Trash2, Vote as VoteIcon } from 'lucide-react'
+import { BarChart3, BookOpen, Check, ChevronRight, KanbanSquare, Megaphone, Pencil, Pin, Plus, Trash2, Vote as VoteIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { deleteDoc, newId, setDoc, updateDoc, useCol } from '../data/store'
+import { deleteDoc, fetchCol, newId, setDoc, updateDoc, useCol } from '../data/store'
 import type { News, Poll, Vote } from '../data/types'
 import { daysFrom, longDate, timeAgo, today } from '../lib/dates'
 import { useMe, useNames } from '../lib/session'
@@ -184,6 +184,7 @@ export function PollCard({ poll, tools = true }: { poll: Poll; tools?: boolean }
   const { me, isBoard } = useMe()
   const name = useNames()
   const [who, setWho] = useState<number>()
+  const [edit, setEdit] = useState(false)
   const mine = votes.find((v) => v.id === me?.id)
   const closed = isClosed(poll)
   const counts = poll.options.map((_, i) => votes.filter((v) => v.choices.includes(i)).sort((a, b) => a.at - b.at))
@@ -258,6 +259,9 @@ export function PollCard({ poll, tools = true }: { poll: Poll; tools?: boolean }
       </div>
       {isBoard && tools && (
         <div className="row gap">
+          <button className="link" onClick={() => setEdit(true)}>
+            <Pencil /> modifica
+          </button>
           {!closed && (
             <button className="link" onClick={() => updateDoc<Poll>('polls', poll.id, { closesAt: yesterday() })}>
               Chiudi il sondaggio
@@ -268,6 +272,7 @@ export function PollCard({ poll, tools = true }: { poll: Poll; tools?: boolean }
           </button>
         </div>
       )}
+      {isBoard && tools && <PollForm open={edit} poll={poll} onClose={() => setEdit(false)} />}
     </article>
   )
 }
@@ -277,46 +282,82 @@ const yesterday = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-function PollForm({ open, onClose }: { open: boolean; onClose: () => void }) {
+function PollForm({ open, poll, onClose }: { open: boolean; poll?: Poll; onClose: () => void }) {
   const { me } = useMe()
   const [q, setQ] = useState('')
   const [opts, setOpts] = useState('')
   const [multi, setMulti] = useState(false)
   const [closesAt, setClosesAt] = useState('')
-  const options = opts
-    .split('\n')
-    .map((o) => o.trim())
-    .filter(Boolean)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    setQ(poll?.question ?? '')
+    setOpts(poll?.options.join('\n') ?? '')
+    setMulti(!!poll?.multi)
+    setClosesAt(poll?.closesAt ?? '')
+  }, [open, poll])
+  const options = [
+    ...new Set(
+      opts
+        .split('\n')
+        .map((o) => o.trim())
+        .filter(Boolean),
+    ),
+  ]
   const ok = q.trim() && options.length >= 2
+  // risposte già votate che spariscono con la modifica
+  const lost = poll ? poll.options.filter((o) => !options.includes(o)) : []
   const save = async () => {
     if (!me || !ok) return
-    await setDoc<Poll>('polls', { id: newId(), question: q.trim(), options, multi: multi || undefined, closesAt: closesAt || undefined, by: me.id, at: Date.now() })
-    setQ('')
-    setOpts('')
-    setMulti(false)
-    setClosesAt('')
+    setBusy(true)
+    if (!poll) {
+      await setDoc<Poll>('polls', { id: newId(), question: q.trim(), options, multi: multi || undefined, closesAt: closesAt || undefined, by: me.id, at: Date.now() })
+    } else {
+      // i voti puntano alla posizione della risposta: li si riallinea seguendo il testo
+      const path = `polls/${poll.id}/votes`
+      const votes = await fetchCol<Vote>(path)
+      for (const v of votes) {
+        let choices = v.choices.map((i) => options.indexOf(poll.options[i])).filter((i) => i >= 0)
+        if (!multi) choices = choices.slice(0, 1)
+        if (!choices.length) await deleteDoc(path, v.id)
+        else if (choices.join() !== v.choices.join()) await setDoc<Vote>(path, { ...v, choices })
+      }
+      await updateDoc<Poll>('polls', poll.id, { question: q.trim(), options, multi: multi || undefined, closesAt: closesAt || undefined })
+    }
+    setBusy(false)
+    if (!poll) {
+      setQ('')
+      setOpts('')
+      setMulti(false)
+      setClosesAt('')
+    }
     onClose()
   }
   return (
-    <Sheet open={open} onClose={onClose} title="Nuovo sondaggio">
+    <Sheet open={open} onClose={onClose} title={poll ? 'Modifica sondaggio' : 'Nuovo sondaggio'}>
       <div className="form">
         <Field label="Domanda">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="es. Che taglia di maglietta?" />
         </Field>
-        <Field label="Risposte" hint="una per riga, almeno due">
+        <Field label="Risposte" hint={poll ? 'una per riga: i voti restano sulle risposte con lo stesso testo' : 'una per riga, almeno due'}>
           <textarea rows={5} value={opts} onChange={(e) => setOpts(e.target.value)} placeholder={'S\nM\nL\nXL'} />
         </Field>
+        {lost.length > 0 && (
+          <p className="notice warn">
+            Togli {lost.length === 1 ? 'la risposta' : 'le risposte'} «{lost.join('», «')}»: chi l'aveva scelta dovrà votare di nuovo.
+          </p>
+        )}
         <div className="two">
-          <Field label="Chiude il" hint="facoltativo">
-            <input type="date" value={closesAt} min={today()} onChange={(e) => setClosesAt(e.target.value)} />
+          <Field label="Chiude il" hint={poll ? 'vuoto = resta aperto' : 'facoltativo'}>
+            <input type="date" value={closesAt} min={poll ? undefined : today()} onChange={(e) => setClosesAt(e.target.value)} />
           </Field>
           <label className="check-item" style={{ alignSelf: 'end', minHeight: 48 }}>
             <input type="checkbox" checked={multi} onChange={(e) => setMulti(e.target.checked)} />
             <span>Più scelte</span>
           </label>
         </div>
-        <button className="btn big" onClick={save} disabled={!ok}>
-          <Check /> Pubblica il sondaggio
+        <button className="btn big" onClick={save} disabled={!ok || busy}>
+          <Check /> {poll ? 'Salva le modifiche' : 'Pubblica il sondaggio'}
         </button>
       </div>
     </Sheet>
