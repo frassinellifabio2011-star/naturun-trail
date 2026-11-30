@@ -106,8 +106,10 @@ for (const r of races) {
   // le gare trovate in automatico non mandano un avviso ciascuna (vedi il riepilogo settimanale)
   if (r.status === 'proposta' && r.date >= TODAY && !r.source)
     await notify(`prop-${r.id}`, board, 'gare', 'Nuova gara proposta', `${nameOf.get(r.proposedBy) ?? 'Un atleta'} propone ${r.title} (${nice(r.date)})`, '#/gare')
-  if (r.status === 'aperta' && r.date >= TODAY) {
+  if (r.status === 'aperta' && r.date >= TODAY)
     await notify(`open-${r.id}`, activeMembers, 'gare', 'Iscrizioni aperte', `${r.title} · ${nice(r.date)} · ${r.place}`, '#/gare')
+  // le adesioni restano aperte fino alla chiusura anche quando il direttivo ha già iscritto qualcuno
+  if ((r.status === 'aperta' || r.status === 'chiusa') && r.date >= TODAY) {
     if (r.closesAt && r.closesAt === addDays(TODAY, 2) && HOUR >= 9) {
       const joined = new Set((await db.collection(`races/${r.id}/entries`).get()).docs.map((d) => d.id))
       const notYet = new Set([...activeMembers].filter((m) => !joined.has(m)))

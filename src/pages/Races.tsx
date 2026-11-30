@@ -101,7 +101,7 @@ function RaceCard({ race, meId, onOpen }: { race: Race; meId?: string; onOpen: (
   const entries = useCol<Entry>(`races/${race.id}/entries`)
   const name = useNames()
   const mine = entries.some((e) => e.id === meId)
-  const closing = race.closesAt && race.status === 'aperta' ? daysFrom(race.closesAt) : undefined
+  const closing = race.closesAt && (race.status === 'aperta' || race.status === 'chiusa') ? daysFrom(race.closesAt) : undefined
   return (
     <button className={`race-card k-${race.kind}`} onClick={onOpen}>
       <span className="race-date">
@@ -159,7 +159,8 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
   const path = `races/${r.id}/entries`
   const mine = entries.find((e) => e.id === me?.id)
   const past = daysFrom(r.date) < 0
-  const canJoin = r.status === 'proposta' || r.status === 'aperta'
+  // nelle gare con iscrizioni fatte ci si può ancora aggiungere fino alla chiusura delle iscrizioni (o fino alla gara)
+  const canJoin = r.status === 'proposta' || r.status === 'aperta' || (r.status === 'chiusa' && !past && (!r.closesAt || daysFrom(r.closesAt) >= 0))
   const sorted = [...entries].sort((a, b) => name(a.id).localeCompare(name(b.id)))
 
   // segnato il primo iscritto, la gara passa tra quelle con le iscrizioni fatte; tolto l'ultimo, torna aperta
