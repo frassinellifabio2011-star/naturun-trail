@@ -1,5 +1,6 @@
 // Operazioni di manutenzione sul database, lanciate a mano da GitHub → Actions → Manutenzione.
 //   TASK=delete-proposals   cancella tutte le gare nella colonna "Proposte" (con adesioni e commenti)
+//   TASK=phones             elenca i telefoni iscritti alle notifiche (solo lettura)
 //   TASK=retry-personal     rimanda gli avvisi "nuovo allenamento per te" degli ultimi 7 giorni
 //                           finiti a vuoto (l'atleta non aveva ancora un telefono iscritto)
 // Con DRY_RUN=1 mostra solo cosa farebbe.
@@ -32,6 +33,16 @@ if (TASK === 'delete-proposals') {
   for (const d of logs) console.log(`  - ${d.data().title} · ${d.data().body}`)
   if (!DRY) for (const d of logs) await d.ref.delete()
   console.log(`${DRY ? 'Da rimandare' : 'Rimessi in coda'}: ${logs.length}`)
+} else if (TASK === 'phones') {
+  // solo lettura: di chi sono i telefoni iscritti (nome di battesimo, tipo di telefono, preferenze)
+  const names = new Map((await db.collection('members').get()).docs.map((d) => [d.id, String(d.data().name ?? '').split(' ')[0]]))
+  const tokens = (await db.collection('tokens').get()).docs.map((d) => d.data())
+  console.log(`Telefoni iscritti: ${tokens.length}`)
+  for (const t of tokens) {
+    const dev = /iPhone|iPad/.test(t.device ?? '') ? 'iPhone' : /Android/.test(t.device ?? '') ? `Android${/Redmi|Xiaomi|MIUI|POCO/i.test(t.device) ? ' (Xiaomi)' : ''}` : /Windows|Macintosh|Linux/.test(t.device ?? '') ? 'computer' : 'sconosciuto'
+    const off = Object.entries(t.prefs ?? {}).filter(([, v]) => v === false).map(([k]) => k)
+    console.log(`  - ${names.get(t.memberId) ?? '?'} · ${dev} · iscritto ${new Date(t.at).toISOString().slice(0, 16).replace('T', ' ')} UTC${off.length ? ` · spente: ${off.join(', ')}` : ''}`)
+  }
 } else {
   console.log(`Operazione sconosciuta: ${TASK}`)
   process.exit(1)

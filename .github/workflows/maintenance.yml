@@ -10,6 +10,7 @@ on:
         options:
           - delete-proposals
           - retry-personal
+          - phones
       match:
         description: 'Solo gli avvisi che contengono questo testo (facoltativo)'
         type: string
