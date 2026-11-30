@@ -37,7 +37,7 @@ export type RaceStatus = 'proposta' | 'aperta' | 'chiusa' | 'conclusa'
 export const RACE_COLUMNS: { status: RaceStatus; title: string; hint: string }[] = [
   { status: 'proposta', title: 'Proposte', hint: 'Da valutare' },
   { status: 'aperta', title: 'Iscrizioni aperte', hint: 'Chi viene?' },
-  { status: 'chiusa', title: 'Iscritti', hint: 'Iscrizioni fatte' },
+  { status: 'chiusa', title: 'Gare con iscrizioni fatte', hint: 'Il direttivo ha iscritto gli atleti' },
   { status: 'conclusa', title: 'Concluse', hint: 'Risultati' },
 ]
 

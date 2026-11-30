@@ -162,6 +162,13 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
   const canJoin = r.status === 'proposta' || r.status === 'aperta'
   const sorted = [...entries].sort((a, b) => name(a.id).localeCompare(name(b.id)))
 
+  // segnato il primo iscritto, la gara passa tra quelle con le iscrizioni fatte; tolto l'ultimo, torna aperta
+  const toggleRegistered = async (e: Entry) => {
+    await updateDoc<Entry>(path, e.id, { registered: !e.registered })
+    const others = entries.some((x) => x.id !== e.id && x.registered)
+    if (!e.registered && r.status === 'aperta') await updateDoc<Race>('races', r.id, { status: 'chiusa' })
+    else if (e.registered && !others && r.status === 'chiusa') await updateDoc<Race>('races', r.id, { status: 'aperta' })
+  }
   const join = (distance?: string) => me && setDoc<Entry>(path, { id: me.id, distance: distance ?? r.distances[0], at: Date.now() })
 
   return (
@@ -245,7 +252,7 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
               </span>
               {isBoard && r.status !== 'proposta' && (
                 <span className="entry-flags">
-                  <button className={`flag ${e.registered ? 'on' : ''}`} onClick={() => updateDoc<Entry>(path, e.id, { registered: !e.registered })}>
+                  <button className={`flag ${e.registered ? 'on' : ''}`} onClick={() => toggleRegistered(e)}>
                     iscritto
                   </button>
                   <button className={`flag ${e.paid ? 'on' : ''}`} onClick={() => updateDoc<Entry>(path, e.id, { paid: !e.paid })}>
@@ -543,7 +550,7 @@ function RaceCalendar({ races, meId, onOpen }: { races: Race[]; meId?: string; o
       legend={[
         { tone: 'proposta', label: 'Proposte' },
         { tone: 'aperta', label: 'Iscrizioni aperte' },
-        { tone: 'iscritti', label: 'Iscritti' },
+        { tone: 'iscritti', label: 'Iscrizioni fatte' },
         { tone: 'conclusa', label: 'Concluse' },
       ]}
       onPick={onOpen}
