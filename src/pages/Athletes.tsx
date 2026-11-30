@@ -4,6 +4,7 @@ import { deleteDoc, isDemo, newId, runBatch, setDoc, updateDoc, useCol, useDocum
 import type { AppUser, Member, MemberPrivate, Role } from '../data/types'
 import { daysFrom, longDate, relDays } from '../lib/dates'
 import { Avatar, Empty, Fab, Field, Sheet } from '../components/ui'
+import { PhotoPicker } from '../components/PhotoPicker'
 import { useMe } from '../lib/session'
 import { emptyReg, regFrom, regToDoc, RegistrationFields, type RegData } from '../components/RegistrationFields'
 
@@ -62,7 +63,7 @@ export function Athletes() {
           return (
             <li key={m.id}>
               <button onClick={() => setOpen(m.id)}>
-                <Avatar name={m.name} size={38} />
+                <Avatar id={m.id} name={m.name} size={38} />
                 <span className="ath-main">
                   <b>
                     {m.name}
@@ -132,6 +133,7 @@ function AthleteSheet({ id, onClose }: { id?: string | 'new'; onClose: () => voi
   return (
     <Sheet open={!!id} onClose={onClose} title={isNew ? 'Nuovo atleta' : f.name}>
       <div className="form">
+        {m && <PhotoPicker id={m.id} name={m.name} />}
         <Field label="Nome e cognome">
           <input value={f.name} onChange={set('name')} />
         </Field>

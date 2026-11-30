@@ -125,6 +125,16 @@ service cloud.firestore {
       }
     }
 
+    // Foto profilo: le vedono tutti, ognuno cambia la propria (piccola: massimo ~60 KB)
+    match /avatars/{memberId} {
+      allow read: if active();
+      allow delete: if board() || (active() && memberId == myMember());
+      allow create, update: if (board() || (active() && memberId == myMember()))
+        && request.resource.data.photo is string
+        && request.resource.data.photo.size() < 60000
+        && request.resource.data.photo.matches('data:image/(jpeg|webp|png);base64,.*');
+    }
+
     // Avvisi del direttivo
     match /news/{id} {
       allow read: if active();

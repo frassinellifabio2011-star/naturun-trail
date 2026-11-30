@@ -5,7 +5,8 @@ import { deleteDoc, newId, setDoc, updateDoc, useCol } from '../data/store'
 import type { News, Poll, Vote } from '../data/types'
 import { daysFrom, longDate, timeAgo, today } from '../lib/dates'
 import { useMe, useNames } from '../lib/session'
-import { Empty, Field, Sheet } from '../components/ui'
+import { Avatar, Empty, Field, Sheet } from '../components/ui'
+import { StravaClub } from '../components/StravaClub'
 
 const SEEN = 'naturun-news-seen'
 export const markNewsSeen = () => localStorage.setItem(SEEN, String(Date.now()))
@@ -26,6 +27,7 @@ export function Club() {
       <header className="page-head">
         <h1>Club</h1>
       </header>
+      <StravaClub />
       <nav className="club-links">
         <Link to="/approfondimenti">
           <BookOpen />
@@ -39,7 +41,7 @@ export function Club() {
           <BarChart3 />
           <span>
             <b>Statistiche</b>
-            <small>Record, km, dislivello, club Strava</small>
+            <small>Record, km, dislivello, presenze</small>
           </span>
           <ChevronRight />
         </Link>
@@ -86,10 +88,11 @@ export function Club() {
 }
 
 // ---------------------------------------------------------------- avvisi
-function NewsList({ onEdit, limit }: { onEdit?: (n: News) => void; limit?: number }) {
+export function NewsList({ onEdit, limit }: { onEdit?: (n: News) => void; limit?: number }) {
   const news = useCol<News>('news')
   const { isBoard } = useMe()
   const name = useNames()
+  const [seen] = useState(newsSeenAt)
   const list = [...news].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || b.at - a.at).slice(0, limit)
   if (!list.length) return <Empty title="Nessun avviso">{isBoard ? 'Scrivi il primo: arriva come notifica a tutti.' : undefined}</Empty>
   return (
@@ -99,6 +102,7 @@ function NewsList({ onEdit, limit }: { onEdit?: (n: News) => void; limit?: numbe
           <header>
             {n.pinned && <Pin />}
             <b>{n.title}</b>
+            {n.at > seen && <i className="new-tag">nuovo</i>}
           </header>
           <p>{n.text}</p>
           <footer>
@@ -119,7 +123,6 @@ function NewsList({ onEdit, limit }: { onEdit?: (n: News) => void; limit?: numbe
     </div>
   )
 }
-export const LatestNews = () => <NewsList limit={1} />
 
 function NewsForm({ news, onClose }: { news?: News | 'new'; onClose: () => void }) {
   const { me } = useMe()
@@ -173,16 +176,17 @@ function Polls() {
     </div>
   )
 }
-const isClosed = (p: Poll) => !!p.closesAt && daysFrom(p.closesAt) < 0
+const FACES = 4
+export const isClosed = (p: Poll) => !!p.closesAt && daysFrom(p.closesAt) < 0
 
-function PollCard({ poll }: { poll: Poll }) {
+export function PollCard({ poll, tools = true }: { poll: Poll; tools?: boolean }) {
   const votes = useCol<Vote>(`polls/${poll.id}/votes`)
   const { me, isBoard } = useMe()
   const name = useNames()
   const [who, setWho] = useState<number>()
   const mine = votes.find((v) => v.id === me?.id)
   const closed = isClosed(poll)
-  const counts = poll.options.map((_, i) => votes.filter((v) => v.choices.includes(i)))
+  const counts = poll.options.map((_, i) => votes.filter((v) => v.choices.includes(i)).sort((a, b) => a.at - b.at))
   const max = Math.max(1, ...counts.map((c) => c.length))
   const vote = (i: number) => {
     if (!me || closed) return
@@ -193,7 +197,10 @@ function PollCard({ poll }: { poll: Poll }) {
   }
   return (
     <article className={`poll ${closed ? 'closed' : ''}`}>
-      <b className="q">{poll.question}</b>
+      <b className="q">
+        {poll.question}
+        {!closed && !mine && me && <i className="to-vote">da votare</i>}
+      </b>
       <small className="muted">
         {votes.length} {votes.length === 1 ? 'risposta' : 'risposte'}
         {poll.multi ? ' · più scelte possibili' : ''}
@@ -213,25 +220,43 @@ function PollCard({ poll }: { poll: Poll }) {
                 onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && vote(i)}
               >
                 <span className="bar" style={{ width: `${(counts[i].length / max) * 100}%` }} />
-                <span className="label">
+                <span className="opt-label">
                   {on && <Check />} {o}
                 </span>
                 <button
                   className="count"
+                  aria-label={`${counts[i].length} voti: vedi chi`}
+                  aria-expanded={who === i}
                   onClick={(e) => {
                     e.stopPropagation()
                     setWho(who === i ? undefined : i)
                   }}
                 >
-                  {counts[i].length}
+                  {counts[i].length > 0 && (
+                    <span className="faces">
+                      {counts[i].slice(0, FACES).map((v) => (
+                        <Avatar key={v.id} id={v.id} name={name(v.id)} size={24} />
+                      ))}
+                    </span>
+                  )}
+                  <span className="n">{counts[i].length}</span>
                 </button>
               </div>
-              {who === i && counts[i].length > 0 && <small className="voters">{counts[i].map((v) => name(v.id)).join(', ')}</small>}
+              {who === i && counts[i].length > 0 && (
+                <ul className="voters">
+                  {counts[i].map((v) => (
+                    <li key={v.id}>
+                      <Avatar id={v.id} name={name(v.id)} size={26} />
+                      <span>{v.id === me?.id ? 'Tu' : name(v.id)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
           )
         })}
       </div>
-      {isBoard && (
+      {isBoard && tools && (
         <div className="row gap">
           {!closed && (
             <button className="link" onClick={() => updateDoc<Poll>('polls', poll.id, { closesAt: yesterday() })}>

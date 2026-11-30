@@ -152,7 +152,7 @@ export function Rides({ path }: { path: string }) {
       <ul className="ride-list">
         {[...offers, ...needs].map((r) => (
           <li key={r.id}>
-            <Avatar name={name(r.id)} size={28} />
+            <Avatar id={r.id} name={name(r.id)} size={28} />
             <span>
               <b>{name(r.id)}</b>
               <small>

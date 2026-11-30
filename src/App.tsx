@@ -29,10 +29,10 @@ export default function App() {
 function Shell() {
   const { me, isBoard, state } = useMe()
   if (state !== 'active' || !me) return <Login />
-  return <Inner isBoard={isBoard} name={me.name} />
+  return <Inner isBoard={isBoard} name={me.name} id={me.id} />
 }
 
-function Inner({ isBoard, name }: { isBoard: boolean; name: string }) {
+function Inner({ isBoard, name, id }: { isBoard: boolean; name: string; id: string }) {
   const loc = useLocation()
   const news = useCol<News>('news')
   // pallino sul Club se c'è un avviso nuovo
@@ -51,7 +51,7 @@ function Inner({ isBoard, name }: { isBoard: boolean; name: string }) {
           <Logo />
         </Link>
         <Link to="/profilo" className="me" aria-label="Il tuo profilo">
-          <Avatar name={name} size={34} />
+          <Avatar id={id} name={name} size={34} />
         </Link>
       </header>
       <main key={loc.pathname} className="route">

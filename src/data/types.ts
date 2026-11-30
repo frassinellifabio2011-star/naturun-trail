@@ -154,6 +154,13 @@ export interface News {
   at: number
 }
 
+/** Foto profilo (avatars/{memberId}): JPEG piccolo salvato come testo (data URL) */
+export interface Photo {
+  id: string // = Member.id
+  photo: string
+  at: number
+}
+
 /** Sondaggio (polls/{id}); i voti in polls/{id}/votes/{memberId} */
 export interface Poll {
   id: string

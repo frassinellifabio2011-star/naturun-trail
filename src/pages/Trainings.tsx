@@ -142,7 +142,7 @@ function SessionCard({ s, onOpen }: { s: Session; onOpen: () => void }) {
           <span className="race-foot">
             <span className="faces">
               {yes.slice(0, 5).map((a) => (
-                <Avatar key={a.id} name={name(a.id)} size={22} />
+                <Avatar key={a.id} id={a.id} name={name(a.id)} size={22} />
               ))}
               <small>{yes.length ? `${yes.length} ci sono` : relDays(s.date)}</small>
             </span>
@@ -207,7 +207,7 @@ function SessionSheet({ s, open, onClose, onEdit }: { s?: Session; open: boolean
           {yes.length === 0 && <span className="muted">Ancora nessuno.</span>}
           {yes.map((a) => (
             <span key={a.id} className="person">
-              <Avatar name={name(a.id)} size={26} /> {name(a.id)}
+              <Avatar id={a.id} name={name(a.id)} size={26} /> {name(a.id)}
             </span>
           ))}
         </div>

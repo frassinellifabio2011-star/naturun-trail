@@ -2,7 +2,7 @@ import { Send, X } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { newId, setDoc, useCol, deleteDoc } from '../data/store'
-import type { Comment } from '../data/types'
+import type { Comment, Photo } from '../data/types'
 import { timeAgo } from '../lib/dates'
 import { useMe, useNames } from '../lib/session'
 
@@ -60,7 +60,16 @@ export function Logo({ light, className }: { light?: boolean; className?: string
   )
 }
 
-export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+/** Foto profilo di tutti (avatars/{memberId}): un solo ascolto condiviso */
+export function usePhotos() {
+  const list = useCol<Photo>('avatars')
+  return (id?: string) => (id ? list.find((p) => p.id === id)?.photo : undefined)
+}
+
+/** Faccina: la foto se c'è, altrimenti le iniziali */
+export function Avatar({ name, size = 32, id }: { name: string; size?: number; id?: string }) {
+  const photo = usePhotos()(id)
+  if (photo) return <img className="avatar photo" src={photo} alt="" width={size} height={size} style={{ width: size, height: size }} aria-hidden />
   const ini = name
     .split(/\s+/)
     .filter((w) => /^[A-Za-zÀ-ÿ]/.test(w))
@@ -98,7 +107,7 @@ export function Comments({ path }: { path: string }) {
     <div className="comments">
       {list.map((c) => (
         <div key={c.id} className={`comment ${c.by === me?.id ? 'mine' : ''}`}>
-          <Avatar name={name(c.by)} size={28} />
+          <Avatar id={c.by} name={name(c.by)} size={28} />
           <div>
             <span className="comment-meta">
               <b>{name(c.by)}</b> · {timeAgo(c.at)}

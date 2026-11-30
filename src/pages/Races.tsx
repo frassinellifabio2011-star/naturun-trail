@@ -125,7 +125,7 @@ function RaceCard({ race, meId, onOpen }: { race: Race; meId?: string; onOpen: (
         <span className="race-foot">
           <span className="faces">
             {entries.slice(0, 4).map((e) => (
-              <Avatar key={e.id} name={name(e.id)} size={22} />
+              <Avatar key={e.id} id={e.id} name={name(e.id)} size={22} />
             ))}
             <small>{entries.length ? `${entries.length} ${race.status === 'conclusa' ? 'hanno corso' : 'partecipano'}` : 'nessuno ancora'}</small>
           </span>
@@ -236,7 +236,7 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
         <ul className="entries">
           {sorted.map((e) => (
             <li key={e.id}>
-              <Avatar name={name(e.id)} size={30} />
+              <Avatar id={e.id} name={name(e.id)} size={30} />
               <span className="entry-main">
                 <b>{name(e.id)}</b>
                 <small>

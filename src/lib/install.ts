@@ -40,6 +40,7 @@ export function platform() {
   if (/iPhone|iPad|iPod/.test(ua)) return /CriOS|FxiOS|EdgiOS|GSA|FBAN|FBAV|Instagram/.test(ua) ? 'ios-altro' : 'ios-safari'
   if (/; wv\)|FBAN|FBAV|Instagram|WhatsApp/.test(ua)) return 'android-app' // aperta dentro un'altra app
   if (/SamsungBrowser/.test(ua)) return 'android-samsung'
+  if (/MiuiBrowser|XiaoMi/.test(ua)) return 'android-miui' // browser di Xiaomi: non installa le app web
   if (/Android/.test(ua)) return 'android-chrome'
   return 'pc'
 }

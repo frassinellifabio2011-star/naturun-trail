@@ -38,7 +38,7 @@ export function PersonalTab() {
         <section key={memberId} className="personal-group">
           {isCoach && (
             <h3 className="who-head">
-              <Avatar name={name(memberId)} size={26} /> {name(memberId)}
+              <Avatar id={memberId} name={name(memberId)} size={26} /> {name(memberId)}
             </h3>
           )}
           {items.map((a) => (

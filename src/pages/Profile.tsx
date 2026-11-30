@@ -11,7 +11,7 @@ import { isDemo, resetDemo, setDemoMode, useDocument } from '../data/store'
 import { logout } from '../lib/auth'
 import { ROLE_LABEL, type MemberPrivate } from '../data/types'
 import { setMe, useMe } from '../lib/session'
-import { Avatar } from '../components/ui'
+import { PhotoPicker } from '../components/PhotoPicker'
 import { certState } from './Athletes'
 
 export function Profile() {
@@ -26,7 +26,7 @@ export function Profile() {
         <h1>Profilo</h1>
       </header>
       <div className="profile-card">
-        <Avatar name={me.name} size={64} />
+        <PhotoPicker id={me.id} name={me.name} />
         <div>
           <b>{me.name}</b>
           <small>{ROLE_LABEL[me.role]}</small>
@@ -102,6 +102,7 @@ export function Profile() {
 const HOW: Record<string, string> = {
   'android-chrome': 'In Chrome: menu ⋮ in alto a destra → "Installa app" (o "Aggiungi a schermata Home").',
   'android-samsung': 'In Samsung Internet: menu ≡ in basso → "Aggiungi pagina a" → "Schermata Home".',
+  'android-miui': 'Il browser Xiaomi non installa le app: apri questo link in Chrome, poi menu ⋮ → "Installa app" (o "Aggiungi a schermata Home").',
   'android-app': 'Sei dentro un\'altra app (es. WhatsApp): tocca ⋮ → "Apri in Chrome", poi menu ⋮ → "Installa app".',
   'ios-safari': 'In Safari: tasto Condividi (quadrato con la freccia) → "Aggiungi alla schermata Home" → Aggiungi.',
   'ios-altro': 'Su iPhone si installa solo da Safari: copia il link, aprilo in Safari, poi Condividi → "Aggiungi alla schermata Home".',
@@ -126,6 +127,9 @@ function InstallSetting() {
       <span>
         <b>Installala sul telefono</b>
         <small>{HOW[platform()]}</small>
+        {platform().startsWith('android-') && platform() !== 'android-samsung' && (
+          <small>Su Xiaomi, Redmi e POCO, se l'icona non compare: Impostazioni → App → Gestisci app → Chrome → Altre autorizzazioni → consenti "Scorciatoie della schermata Home", poi riprova.</small>
+        )}
         {can && (
           <button className="btn small" style={{ alignSelf: 'flex-start', marginTop: 6 }} onClick={() => install()}>
             <Smartphone /> Installa l'app

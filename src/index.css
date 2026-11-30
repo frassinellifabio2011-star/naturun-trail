@@ -2227,7 +2227,7 @@ h3 {
 .opt.on .bar {
   background: color-mix(in srgb, var(--ink) 14%, var(--bg));
 }
-.opt .label {
+.opt .opt-label {
   position: relative;
   flex: 1;
   display: flex;
@@ -2243,7 +2243,7 @@ h3 {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-.voters {
+.voters-legacy {
   display: block;
   color: var(--muted);
   padding: 4px 4px 2px;
@@ -3040,4 +3040,143 @@ fieldset.reg legend {
 }
 .cal-list {
   padding-bottom: 76px;
+}
+
+/* --- foto profilo --- */
+img.avatar.photo {
+  object-fit: cover;
+  padding: 0;
+  background: var(--surface);
+}
+.photo-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.photo-btn {
+  position: relative;
+  padding: 0;
+  border-radius: 50%;
+  transition: transform 0.2s var(--ease);
+}
+.photo-btn:active {
+  transform: scale(0.95);
+}
+.photo-btn.busy {
+  opacity: 0.5;
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+@keyframes pulse {
+  to {
+    opacity: 0.85;
+  }
+}
+.photo-btn .cam {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--inverse);
+  border: 2px solid var(--bg);
+}
+.photo-btn .cam svg {
+  width: 15px;
+  height: 15px;
+}
+.photo-pick .link.small {
+  font-size: 0.8rem;
+}
+
+/* --- chi ha votato --- */
+.opt .count {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 12px 0 6px;
+}
+.opt .count .faces .avatar {
+  border-color: var(--bg);
+  animation: face-pop 0.3s var(--ease) both;
+}
+.opt .count .faces .avatar + .avatar {
+  margin-left: -9px;
+}
+.opt .count .n {
+  min-width: 14px;
+  text-align: right;
+}
+@keyframes face-pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+.voters {
+  list-style: none;
+  margin: 6px 0 4px;
+  padding: 0 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  animation: enter 0.25s var(--ease) both;
+}
+.voters li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.voters .avatar {
+  border-width: 0;
+}
+.poll .q {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+.to-vote,
+.new-tag {
+  flex: none;
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--inverse);
+}
+.news header .new-tag {
+  margin-left: auto;
+}
+
+/* --- oggi: blocchi --- */
+.home-block {
+  margin-bottom: 26px;
+  animation: enter 0.35s var(--ease) both;
+}
+.home-block:nth-of-type(2) {
+  animation-delay: 0.05s;
+}
+.home-block:nth-of-type(3) {
+  animation-delay: 0.1s;
+}
+.home .mini-race {
+  color: inherit;
+}
+.home-block .news p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
