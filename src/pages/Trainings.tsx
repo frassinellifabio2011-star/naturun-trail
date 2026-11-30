@@ -15,7 +15,7 @@ const TYPES = ['lungo lento', 'collinare', 'trail', 'ripetute', 'altro'] as cons
 
 export function Trainings() {
   const all = useSessions(3)
-  const { isCoach } = useMe()
+  const { me, isCoach, isTrainer } = useMe()
   const [params, setParams] = useSearchParams()
   const [tab, setTab] = useState<'settimanale' | 'weekend' | 'programmi' | 'perme'>(() =>
     params.get('tab') === 'programmi' ? 'programmi' : params.get('tab') === 'perme' ? 'perme' : [0, 5, 6].includes(new Date().getDay()) ? 'weekend' : 'settimanale',
@@ -23,6 +23,10 @@ export function Trainings() {
   useEffect(() => {
     if (params.get('tab')) setParams({}, { replace: true })
   }, [params, setParams])
+  // i programmi li vede solo l'allenatore
+  useEffect(() => {
+    if (tab === 'programmi' && me && !isTrainer) setTab('perme')
+  }, [tab, me, isTrainer])
   const [open, setOpen] = useState<Session>()
   const [form, setForm] = useState<Session | 'new'>()
   const [fixed, setFixed] = useState(false)
@@ -34,22 +38,24 @@ export function Trainings() {
       <header className="page-head">
         <h1>Allenamenti</h1>
       </header>
-      <div className="segmented four" role="tablist">
+      <div className={`segmented ${isTrainer ? 'four' : 'three'}`} role="tablist">
         <button role="tab" className={tab === 'settimanale' ? 'on' : ''} onClick={() => setTab('settimanale')}>
           Settimana
         </button>
         <button role="tab" className={tab === 'weekend' ? 'on' : ''} onClick={() => setTab('weekend')}>
           Weekend
         </button>
-        <button role="tab" className={tab === 'programmi' ? 'on' : ''} onClick={() => setTab('programmi')}>
-          Programmi
-        </button>
+        {isTrainer && (
+          <button role="tab" className={tab === 'programmi' ? 'on' : ''} onClick={() => setTab('programmi')}>
+            Programmi
+          </button>
+        )}
         <button role="tab" className={tab === 'perme' ? 'on' : ''} onClick={() => setTab('perme')}>
           {isCoach ? 'Personali' : 'Per me'}
         </button>
       </div>
       {tab === 'perme' && <PersonalTab />}
-      {tab === 'programmi' && <PlansTab />}
+      {tab === 'programmi' && isTrainer && <PlansTab />}
       {(tab === 'settimanale' || tab === 'weekend') && (
         <>
       {tab === 'weekend' && <p className="intro">Uscite collettive in base alle gare in programma: lungo lento, collinare, trail.</p>}

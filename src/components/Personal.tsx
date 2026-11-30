@@ -130,7 +130,8 @@ function AssignedSheet({ a, open, onClose, onEdit }: { a?: Assigned; open: boole
   )
 }
 
-function AssignForm({ open, editing, onClose }: { open: boolean; editing?: Assigned; onClose: () => void }) {
+/** Assegna (o modifica) un allenamento personale; `base` = programma da cui partire */
+export function AssignForm({ open, editing, base, onClose }: { open: boolean; editing?: Assigned; base?: Plan; onClose: () => void }) {
   const { me } = useMe()
   const members = useCol<Member>('members').sort((a, b) => a.name.localeCompare(b.name))
   const plans = useCol<Plan>('plans')
@@ -139,8 +140,8 @@ function AssignForm({ open, editing, onClose }: { open: boolean; editing?: Assig
   useEffect(() => {
     if (!open) return
     setWho(editing?.memberId ?? '')
-    setFrom(editing)
-  }, [open, editing])
+    setFrom(editing ?? base)
+  }, [open, editing, base])
   const save = async (d: PlanDraft) => {
     if (!me || !who) return
     if (editing) await updateDoc<Assigned>('assigned', editing.id, { ...d, memberId: who, updatedAt: Date.now() })
@@ -168,7 +169,7 @@ function AssignForm({ open, editing, onClose }: { open: boolean; editing?: Assig
                   ))}
                 </select>
               </Field>
-              {!editing && plans.length > 0 && (
+              {!editing && !base && plans.length > 0 && (
                 <Field label="Parti da un programma" hint="facoltativo: poi lo adatti all'atleta">
                   <select defaultValue="" onChange={(e) => setFrom(plans.find((p) => p.id === e.target.value))}>
                     <option value="">—</option>

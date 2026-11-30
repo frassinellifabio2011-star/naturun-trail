@@ -149,13 +149,13 @@ service cloud.firestore {
         allow write: if board() || (active() && memberId == myMember());
       }
     }
-    // Programmi di allenamento: li scrive il direttivo, ognuno segna le proprie sedute
+    // Programmi di allenamento: modelli dell'allenatore, li vede e li scrive solo lui
+    // (agli atleti arrivano come allenamenti personalizzati, in /assigned)
     match /plans/{id} {
-      allow read: if active();
+      allow read: if trainer();
       allow write: if trainer();
       match /progress/{memberId} {
-        allow read: if active();
-        allow write: if trainer() || (active() && memberId == myMember());
+        allow read, write: if trainer();
       }
     }
 
