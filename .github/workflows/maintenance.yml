@@ -10,6 +10,10 @@ on:
         options:
           - delete-proposals
           - retry-personal
+      match:
+        description: 'Solo gli avvisi che contengono questo testo (facoltativo)'
+        type: string
+        default: ''
       dry_run:
         description: 'Solo prova: mostra cosa farebbe'
         type: boolean
@@ -28,4 +32,5 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           TASK: ${{ inputs.task }}
+          MATCH: ${{ inputs.match }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '0' }}

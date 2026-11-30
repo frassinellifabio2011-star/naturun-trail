@@ -28,7 +28,7 @@ if (TASK === 'delete-proposals') {
   }
   console.log(`Cancellate ${n} gare proposte.`)
 } else if (TASK === 'retry-personal') {
-  const logs = (await db.collection('notify_log').get()).docs.filter((d) => d.id.startsWith('assigned-') && !d.data().phones && Date.now() - d.data().at < 7 * 86400e3)
+  const logs = (await db.collection('notify_log').get()).docs.filter((d) => d.id.startsWith('assigned-') && !d.data().phones && (!process.env.MATCH || d.data().body.includes(process.env.MATCH)) && Date.now() - d.data().at < 7 * 86400e3)
   for (const d of logs) console.log(`  - ${d.data().title} · ${d.data().body}`)
   if (!DRY) for (const d of logs) await d.ref.delete()
   console.log(`${DRY ? 'Da rimandare' : 'Rimessi in coda'}: ${logs.length}`)
