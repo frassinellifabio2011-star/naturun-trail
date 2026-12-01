@@ -1,7 +1,7 @@
-import { AlertTriangle, CalendarDays, ChevronRight, Clock, Flag, MapPin, Megaphone, Vote as VoteIcon } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flag, MapPin, Megaphone, Undo2, Vote as VoteIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { useCol, useDocument } from '../data/store'
-import type { Member, MemberPrivate, Poll, Race } from '../data/types'
+import { updateDoc, useCol, useDocument, useWhere } from '../data/store'
+import type { Assigned, Member, MemberPrivate, Poll, Race } from '../data/types'
 import { longDate, relDays, today } from '../lib/dates'
 import { useSessions } from '../lib/sessions'
 import { useMe } from '../lib/session'
@@ -9,7 +9,8 @@ import { certState } from './Athletes'
 import { PushInvite } from '../components/PushSettings'
 import { MyCalendar } from '../components/MyCalendar'
 import { isClosed, markNewsSeen, NewsList, PollCard } from './Club'
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { sessionsOf, totalSessions } from '../lib/plans'
 
 /** "Oggi": prossimo allenamento, gare in arrivo e cose da fare */
 export function Home() {
@@ -49,9 +50,11 @@ export function Home() {
       {isBoard && <BoardAlerts proposals={proposals.length} />}
       <PushInvite />
 
+      <NextWorkout />
+
       {next && (
         <Link to="/allenamenti" className="next-session">
-          <small>Prossimo allenamento · {relDays(next.date)}</small>
+          <small>Prossimo allenamento di gruppo · {relDays(next.date)}</small>
           <b>{next.title}</b>
           <span>
             <Clock /> {longDate(next.date)} · {next.time}
@@ -85,6 +88,94 @@ export function Home() {
 
       <OpenPolls />
     </div>
+  )
+}
+
+/**
+ * Il prossimo allenamento della TUA scheda: lo fai, tocchi "Fatto" e compare il successivo.
+ * Per ogni scheda conta la prima seduta non ancora fatta (anche se è di un giorno passato:
+ * resta lì finché non la segni).
+ */
+function NextWorkout() {
+  const { me } = useMe()
+  const mine = useWhere<Assigned>('assigned', 'memberId', me?.id)
+  const [undo, setUndo] = useState<{ id: string; key: string; text: string }>()
+  const t = today()
+
+  const next = useMemo(() => {
+    const cands = mine
+      .map((a) => {
+        const all = sessionsOf(a)
+        const done = new Set(a.done ?? [])
+        const s = all.find((x) => !done.has(x.key))
+        return s ? { a, s, n: done.size + 1, tot: totalSessions(a) } : undefined
+      })
+      .filter((x): x is NonNullable<typeof x> => !!x)
+    // prima quella con la data più vicina (le sedute senza data vengono dopo)
+    return cands.sort((x, y) => (x.s.date ?? '9999').localeCompare(y.s.date ?? '9999') || x.a.at - y.a.at)[0]
+  }, [mine])
+
+  useEffect(() => {
+    if (!undo) return
+    const h = setTimeout(() => setUndo(undefined), 7000)
+    return () => clearTimeout(h)
+  }, [undo])
+
+  if (!mine.length) return null
+  const finished = !next
+
+  const markDone = async () => {
+    if (!next) return
+    const done = [...new Set([...(next.a.done ?? []), next.s.key])]
+    navigator.vibrate?.(20)
+    setUndo({ id: next.a.id, key: next.s.key, text: next.s.text })
+    await updateDoc<Assigned>('assigned', next.a.id, { done, updatedAt: Date.now() })
+  }
+  const undoLast = async () => {
+    if (!undo) return
+    const a = mine.find((x) => x.id === undo.id)
+    setUndo(undefined)
+    if (a) await updateDoc<Assigned>('assigned', a.id, { done: (a.done ?? []).filter((k) => k !== undo.key), updatedAt: Date.now() })
+  }
+
+  const when = !next?.s.date ? 'Quando vuoi' : next.s.date < t ? 'Da recuperare' : next.s.date === t ? 'Oggi' : `${longDate(next.s.date)} · ${relDays(next.s.date)}`
+
+  return (
+    <section className="my-workout" aria-live="polite">
+      {finished ? (
+        <div className="my-workout-card done">
+          <small>La tua scheda</small>
+          <b>Scheda completata!</b>
+          <span>Hai fatto tutte le sedute. Il tuo allenatore te ne assegnerà una nuova.</span>
+        </div>
+      ) : (
+        <div className="my-workout-card" key={`${next.a.id}-${next.s.key}`}>
+          <small>
+            <Dumbbell /> Il tuo allenamento · {when}
+          </small>
+          <b>{next.s.text}</b>
+          <Link to={`/allenamenti?scheda=${next.a.id}`} className="my-workout-plan">
+            {next.a.title} · seduta {next.n} di {next.tot}
+          </Link>
+          <div className="my-workout-bar" aria-hidden="true">
+            <i style={{ width: `${Math.round(((next.n - 1) / Math.max(1, next.tot)) * 100)}%` }} />
+          </div>
+          <button className="my-workout-done" onClick={markDone}>
+            <Check /> Fatto
+          </button>
+        </div>
+      )}
+      {undo && (
+        <div className="my-workout-undo">
+          <span>
+            Segnato: <b>{undo.text}</b>
+          </span>
+          <button onClick={undoLast}>
+            <Undo2 /> Annulla
+          </button>
+        </div>
+      )}
+    </section>
   )
 }
 
