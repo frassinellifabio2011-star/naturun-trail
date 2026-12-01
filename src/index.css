@@ -3331,3 +3331,35 @@ img.avatar.photo {
   width: 16px;
   height: 16px;
 }
+.next-session-link {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+}
+.next-session-done {
+  position: relative;
+  z-index: 2;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  margin-top: 10px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--inverse);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.next-session-done svg {
+  width: 20px;
+  height: 20px;
+}
+.group-undo {
+  margin: -16px 0 22px;
+}

@@ -1,7 +1,7 @@
 import { AlertTriangle, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flag, MapPin, Megaphone, Undo2, Vote as VoteIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
-import { updateDoc, useCol, useDocument, useWhere } from '../data/store'
-import type { Assigned, Member, MemberPrivate, Poll, Race } from '../data/types'
+import { setDoc, updateDoc, useCol, useDocument, useGroup, useWhere } from '../data/store'
+import type { Assigned, Attendance, Member, MemberPrivate, Poll, Race, Session } from '../data/types'
 import { longDate, relDays, today } from '../lib/dates'
 import { useSessions } from '../lib/sessions'
 import { useMe } from '../lib/session'
@@ -19,7 +19,6 @@ export function Home() {
   const sessions = useSessions(2).filter((s) => !s.cancelled)
   const races = useCol<Race>('races')
   const myPriv = useDocument<MemberPrivate>('members_private', me?.id) ?? undefined
-  const next = sessions[0]
   const proposals = races.filter((r) => r.status === 'proposta')
   const cert = certState(myPriv)
   const hour = new Date().getHours()
@@ -52,19 +51,7 @@ export function Home() {
 
       <NextWorkout />
 
-      {next && (
-        <Link to="/allenamenti" className="next-session">
-          <small>Prossimo allenamento di gruppo · {relDays(next.date)}</small>
-          <b>{next.title}</b>
-          <span>
-            <Clock /> {longDate(next.date)} · {next.time}
-          </span>
-          <span>
-            <MapPin /> {next.place}
-          </span>
-          <ChevronRight className="go" />
-        </Link>
-      )}
+      <NextGroup sessions={sessions} />
 
       <section className="home-block">
         <div className="section-head">
@@ -176,6 +163,67 @@ function NextWorkout() {
         </div>
       )}
     </section>
+  )
+}
+
+/** Il prossimo allenamento di gruppo: con "Fatto" lo segni e compare quello dopo */
+function NextGroup({ sessions }: { sessions: Session[] }) {
+  const { me } = useMe()
+  const att = useGroup<Attendance>('attendance')
+  const [undo, setUndo] = useState<Session>()
+  useEffect(() => {
+    if (!undo) return
+    const h = setTimeout(() => setUndo(undefined), 7000)
+    return () => clearTimeout(h)
+  }, [undo])
+  const doneIds = new Set(att.filter((a) => a.id === me?.id && a.done).map((a) => a.parentId))
+  const next = sessions.find((s) => !doneIds.has(s.id))
+  if (!me) return null
+  const path = (s: Session) => `sessions/${s.id}/attendance`
+  const markDone = async () => {
+    if (!next) return
+    navigator.vibrate?.(20)
+    setUndo(next)
+    await setDoc<Attendance>(path(next), { id: me.id, going: true, done: true, at: Date.now() })
+  }
+  const undoLast = async () => {
+    if (!undo) return
+    const s = undo
+    setUndo(undefined)
+    await setDoc<Attendance>(path(s), { id: me.id, going: true, done: false, at: Date.now() })
+  }
+  return (
+    <>
+      {next && (
+        <div className="next-session" key={next.id}>
+          <Link to="/allenamenti" className="next-session-link" aria-label={`Apri ${next.title}`} />
+          <small>Prossimo allenamento di gruppo · {relDays(next.date)}</small>
+          <b>{next.title}</b>
+          <span>
+            <Clock /> {longDate(next.date)} · {next.time}
+          </span>
+          <span>
+            <MapPin /> {next.place}
+          </span>
+          <ChevronRight className="go" />
+          {next.date <= today() && (
+            <button className="next-session-done" onClick={markDone}>
+              <Check /> Fatto
+            </button>
+          )}
+        </div>
+      )}
+      {undo && (
+        <div className="my-workout-undo group-undo">
+          <span>
+            Segnato: <b>{undo.title}</b>
+          </span>
+          <button onClick={undoLast}>
+            <Undo2 /> Annulla
+          </button>
+        </div>
+      )}
+    </>
   )
 }
 

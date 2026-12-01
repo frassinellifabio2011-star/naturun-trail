@@ -112,6 +112,7 @@ export interface Session {
 export interface Attendance {
   id: string
   going: boolean
+  done?: boolean // l'atleta l'ha fatto (spuntato dalla schermata Oggi)
   at: number
 }
 
