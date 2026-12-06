@@ -12,6 +12,7 @@ on:
           - retry-personal
           - phones
           - add-races
+          - races-to-proposals
           - add-plan
       match:
         description: 'Solo gli avvisi che contengono questo testo (facoltativo)'

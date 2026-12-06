@@ -54,6 +54,16 @@ if (TASK === 'delete-proposals') {
     n++
   }
   console.log(`${DRY ? 'Da aggiungere' : 'Aggiunte'}: ${DRY ? list.length : n} gare.`)
+} else if (TASK === 'races-to-proposals') {
+  // le gare aggiunte in blocco (id "cal27-…") passano in "Proposte", senza un avviso al direttivo per ciascuna
+  const list = (await db.collection('races').get()).docs.filter((d) => d.id.startsWith('cal27-') && d.data().status !== 'proposta')
+  for (const d of list) {
+    console.log(`  → Proposte: ${d.data().date} ${d.data().title}`)
+    if (DRY) continue
+    await db.collection('notify_log').doc(`prop-${d.id}`).set({ at: Date.now(), title: 'Nuova gara proposta', body: `${d.data().title} (spostata in blocco, avviso non mandato)`, phones: 0 })
+    await d.ref.update({ status: 'proposta' })
+  }
+  console.log(`${DRY ? 'Da spostare' : 'Spostate in Proposte'}: ${list.length} gare.`)
 } else if (TASK === 'add-plan') {
   // il contenuto si legge dall'evento di GitHub, non da una variabile: così non compare nel log
   const raw = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')).inputs?.payload ?? ''
