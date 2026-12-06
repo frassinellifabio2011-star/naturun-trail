@@ -9,7 +9,7 @@ import { MonthCalendar, type CalEvent } from './MonthCalendar'
 
 /**
  * Il mio calendario: le sedute dei miei allenamenti personali, gli allenamenti di gruppo
- * a cui ho detto "ci sono" e le gare a cui partecipo.
+ * a cui ho detto "ci sono", le uscite del weekend (sempre) e le gare a cui partecipo.
  */
 export function MyCalendar({
   onOpenAssigned,
@@ -40,8 +40,11 @@ export function MyCalendar({
       }
   for (const s of sessions) {
     if (s.cancelled) continue
-    if (going.has(s.id)) events.push({ id: `s|${s.id}`, date: s.date, label: s.title, sub: `Di gruppo · ${s.time} · ${s.place}`, tone: 'gruppo' })
-    else if (fixed && s.kind === 'settimanale') events.push({ id: `s|${s.id}`, date: s.date, label: s.title, sub: `Allenamento fisso · ${s.time} · ${s.place}`, tone: 'fisso' })
+    const where = s.meetPlace ? `da Ferrara ${s.time} · ritrovo ${s.meetTime ? `${s.meetTime} ` : ''}${s.meetPlace}` : `${s.time} · ${s.place}`
+    if (going.has(s.id)) events.push({ id: `s|${s.id}`, date: s.date, label: s.title, sub: `Di gruppo · ${where}`, tone: 'gruppo' })
+    // le uscite del weekend ci sono sempre: l'atleta poi dice "ci sono" se viene
+    else if (s.kind === 'weekend') events.push({ id: `s|${s.id}`, date: s.date, label: s.title, sub: `Uscita del weekend · ${where}`, tone: 'fisso' })
+    else if (fixed) events.push({ id: `s|${s.id}`, date: s.date, label: s.title, sub: `Allenamento fisso · ${where}`, tone: 'fisso' })
   }
   for (const r of races) {
     const e = entries.get(r.id)
@@ -69,8 +72,8 @@ export function MyCalendar({
       events={events}
       legend={[
         { tone: 'seduta', label: 'Il mio allenamento' },
-        ...(fixed ? [{ tone: 'fisso', label: 'Allenamento fisso' }] : []),
         { tone: 'gruppo', label: 'Di gruppo (ci sono)' },
+        { tone: 'fisso', label: fixed ? 'Di gruppo, da confermare' : 'Uscita, da confermare' },
         { tone: 'iscritti', label: 'Gara, iscritto' },
         { tone: 'aperta', label: 'Gara, iscrizione da fare' },
       ]}

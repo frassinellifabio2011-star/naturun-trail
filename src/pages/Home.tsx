@@ -212,7 +212,7 @@ function NextGroup({ sessions }: { sessions: Session[] }) {
     <>
       {next && (
         <div className="next-session" key={next.id}>
-          <Link to="/allenamenti" className="next-session-link" aria-label={`Apri ${next.title}`} />
+          <Link to={`/allenamenti?seduta=${encodeURIComponent(next.id)}`} className="next-session-link" aria-label={`Apri ${next.title}`} />
           <small>Prossimo allenamento di gruppo · {relDays(next.date)}</small>
           <b>{next.title}</b>
           <span>
