@@ -1166,6 +1166,21 @@ h3 {
   text-decoration: line-through;
   color: var(--muted);
 }
+.check-item span.skipped {
+  color: var(--muted);
+}
+.skip-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px dashed var(--muted);
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  vertical-align: 1px;
+}
 
 /* --- atleti --- */
 .athletes {
@@ -2948,11 +2963,14 @@ fieldset.reg legend {
   font-weight: 650;
 }
 .check-item.flash {
-  animation: flash 1.6s var(--ease);
+  animation: flash 2.4s var(--ease);
+  border-radius: 8px;
 }
 @keyframes flash {
-  20% {
+  15%,
+  55% {
     background: var(--warn-bg);
+    box-shadow: 0 0 0 6px var(--warn-bg);
   }
 }
 .upcoming {
@@ -3248,11 +3266,67 @@ img.avatar.photo {
   font-size: 1.25rem;
   line-height: 1.25;
 }
+.my-workout-open {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: -6px -8px 0;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.my-workout-open:active {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
 .my-workout-plan {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-size: 0.86rem;
   font-weight: 600;
   opacity: 0.8;
   color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.my-workout-plan svg {
+  width: 16px;
+  height: 16px;
+}
+.my-workout-actions {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 8px;
+}
+.my-workout-skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 52px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  font-size: 0.98rem;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.my-workout-skip:active {
+  transform: scale(0.97);
+}
+.my-workout-skip svg {
+  width: 18px;
+  height: 18px;
 }
 .my-workout-bar {
   height: 6px;
@@ -3362,4 +3436,268 @@ img.avatar.photo {
 }
 .group-undo {
   margin: -16px 0 22px;
+}
+
+/* ---------- allegati: PDF e tracce GPX */
+.attachments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.attachments .file-list li {
+  display: block;
+}
+.file-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.file-line > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.file-line > span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.file-line b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.attach-hint {
+  font-size: 0.78rem;
+}
+.track {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: var(--r);
+  background: var(--surface);
+  animation: track-in 0.35s var(--ease);
+}
+@keyframes track-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.track-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-bottom: 8px;
+  font-size: 0.85rem;
+  color: var(--ink-2);
+}
+.track-facts span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.track-facts b {
+  font-family: var(--display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+.track-facts svg {
+  width: 14px;
+  height: 14px;
+  align-self: center;
+}
+.track-map {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 260px;
+}
+.track-line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: track-draw 1.4s var(--ease) forwards;
+}
+@keyframes track-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.track-start {
+  fill: var(--ink);
+}
+.track-end {
+  fill: var(--bg);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+.track-profile {
+  display: block;
+  width: 100%;
+  height: 70px;
+  margin-top: 8px;
+}
+.track-profile polygon {
+  fill: color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.track-profile polyline {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+@media (prefers-reduced-motion: reduce) {
+  .track,
+  .track-line {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---------- uscite: partenza da Ferrara e ritrovo sul posto */
+.meet-steps {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 4px 0 10px;
+  padding: 12px 14px;
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.meet-steps > div {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.meet-steps > div > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+}
+/* linea che unisce le due tappe */
+.meet-steps > div:first-child::after {
+  content: '';
+  position: absolute;
+  left: 9.5px;
+  top: 26px;
+  height: calc(100% - 14px);
+  border-left: 1.5px dashed var(--muted);
+}
+.meet-steps span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.meet-steps small {
+  color: var(--muted);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+.meet-edit {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.meet-edit legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px;
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+.meet-edit legend svg {
+  width: 16px;
+  height: 16px;
+}
+.two.narrow-first {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+}
+
+/* ---------- schermata d'inizio (sempre bianca, come quella dell'app Android) */
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  background: #ffffff;
+  transition:
+    opacity 0.5s var(--ease),
+    visibility 0.5s;
+}
+.splash.out {
+  opacity: 0;
+  visibility: hidden;
+}
+.splash-badge {
+  width: 120px;
+  height: 120px;
+  border-radius: 28px;
+}
+.splash-logo {
+  width: min(62vw, 260px);
+  height: auto;
+  opacity: 0;
+  animation: splash-logo 0.9s 0.35s var(--ease) forwards;
+}
+@keyframes splash-logo {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.splash-bar {
+  position: absolute;
+  bottom: calc(48px + env(safe-area-inset-bottom));
+  width: 64px;
+  height: 3px;
+  border-radius: 2px;
+  background: #e6e6e3;
+  overflow: hidden;
+}
+.splash-bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0b0b0b;
+  transform-origin: left;
+  transform: scaleX(0);
+  animation: splash-bar 2.8s linear forwards;
+}
+@keyframes splash-bar {
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo {
+    animation: none;
+    opacity: 1;
+  }
+  .splash-bar::after {
+    animation: none;
+  }
 }

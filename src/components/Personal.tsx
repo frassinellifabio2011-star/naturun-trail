@@ -14,7 +14,7 @@ const total = (a: Assigned) => totalSessions(a)
 const pct = (a: Assigned) => Math.round(((a.done?.length ?? 0) / Math.max(1, total(a))) * 100)
 
 /** Scheda "Per me": gli allenamenti che l'allenatore ha assegnato a te (o, per il direttivo, a tutti) */
-export function PersonalTab({ onOpenSession, initialOpen }: { onOpenSession: (s: Session) => void; initialOpen?: string }) {
+export function PersonalTab({ onOpenSession, initialOpen, initialFocus }: { onOpenSession: (s: Session) => void; initialOpen?: string; initialFocus?: string }) {
   const { me, isCoach, isTrainer } = useMe()
   // atleti: si parte dal calendario; staff: dall'elenco degli atleti
   const [view, setView] = useState<'calendario' | 'schede'>(() => (isCoach ? 'schede' : 'calendario'))
@@ -32,7 +32,7 @@ export function PersonalTab({ onOpenSession, initialOpen }: { onOpenSession: (s:
 
   const sheets = (
     <>
-      <AssignedSheet a={current} open={!!open} onClose={() => setOpen(undefined)} onEdit={(x) => (setOpen(undefined), setEditing(x), setForm(true))} />
+      <AssignedSheet a={current} open={!!open} focus={current?.id === initialOpen ? initialFocus : undefined} onClose={() => setOpen(undefined)} onEdit={(x) => (setOpen(undefined), setEditing(x), setForm(true))} />
       <AssignForm open={form} editing={editing} onClose={() => (setForm(false), setEditing(undefined))} />
     </>
   )
@@ -105,7 +105,7 @@ export function PersonalTab({ onOpenSession, initialOpen }: { onOpenSession: (s:
   )
 }
 
-function AssignedSheet({ a, open, onClose, onEdit }: { a?: Assigned; open: boolean; onClose: () => void; onEdit: (a: Assigned) => void }) {
+function AssignedSheet({ a, open, focus, onClose, onEdit }: { a?: Assigned; open: boolean; focus?: string; onClose: () => void; onEdit: (a: Assigned) => void }) {
   const { me, isTrainer } = useMe()
   const name = useNames()
   const last = useRef(a)
@@ -116,11 +116,13 @@ function AssignedSheet({ a, open, onClose, onEdit }: { a?: Assigned; open: boole
   if (!x) return null
   const mineToTick = x.memberId === me?.id || isTrainer
   const done = new Set(x.done ?? [])
+  const skipped = new Set(x.skipped ?? [])
+  // spuntata = fatta (e non più saltata); tolta la spunta torna da fare
   const toggle = (key: string) => {
     const next = new Set(done)
     if (next.has(key)) next.delete(key)
     else next.add(key)
-    updateDoc<Assigned>('assigned', x.id, { done: [...next], updatedAt: Date.now() })
+    updateDoc<Assigned>('assigned', x.id, { done: [...next], ...(skipped.has(key) ? { skipped: [...skipped].filter((k) => k !== key) } : {}), updatedAt: Date.now() })
   }
   return (
     <Sheet open={open} onClose={onClose} title={x.title} wide>
@@ -128,7 +130,7 @@ function AssignedSheet({ a, open, onClose, onEdit }: { a?: Assigned; open: boole
         <p className="lead">
           <UserRound /> Per {name(x.memberId)} · da {name(x.by)}, {timeAgo(x.at)}
         </p>
-        <PlanView plan={x} done={done} canTick={mineToTick} onToggle={toggle} />
+        <PlanView key={`${x.id}-${focus ?? ''}`} plan={x} done={done} skipped={skipped} focus={focus} canTick={mineToTick} onToggle={toggle} />
         <h3>
           <MessageSquare /> Nota per l'allenatore
         </h3>
@@ -231,7 +233,7 @@ function Upcoming({ list, onOpen }: { list: Assigned[]; onOpen: (id: string) => 
   const next = useMemo(
     () =>
       list
-        .flatMap((a) => sessionsOf(a).filter((s) => s.date && s.date >= t && !(a.done ?? []).includes(s.key)).map((s) => ({ ...s, a })))
+        .flatMap((a) => sessionsOf(a).filter((s) => s.date && s.date >= t && !(a.done ?? []).includes(s.key) && !(a.skipped ?? []).includes(s.key)).map((s) => ({ ...s, a })))
         .sort((x, y) => x.date!.localeCompare(y.date!))
         .slice(0, 3),
     [list, t],

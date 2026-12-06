@@ -1,4 +1,4 @@
-import { Ban, Check, Clock, MapPin, Mountain, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
+import { Ban, Car, Check, Clock, Flag, MapPin, Mountain, Pencil, Plus, Settings2, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { deleteDoc, newId, setDoc, updateDoc, useCol } from '../data/store'
 import type { Attendance, Session, TrainingTemplate } from '../data/types'
@@ -9,6 +9,7 @@ import { Avatar, Comments, Empty, Fab, Field, Sheet } from '../components/ui'
 import { Rides, ShareRow, Weather } from '../components/EventExtras'
 import { PersonalTab } from '../components/Personal'
 import { PlansTab } from './Plans'
+import { Attachments } from '../components/Attachments'
 import { useSearchParams } from 'react-router-dom'
 
 const TYPES = ['lungo lento', 'collinare', 'trail', 'ripetute', 'altro'] as const
@@ -22,9 +23,10 @@ export function Trainings() {
   )
   // aperti da un altro punto dell'app (es. il calendario in Oggi)
   const [openAssigned] = useState(() => params.get('scheda') ?? undefined)
+  const [focusKey] = useState(() => params.get('s') ?? undefined) // la seduta della scheda
   const [openSession, setOpenSession] = useState(() => params.get('seduta') ?? undefined)
   useEffect(() => {
-    if (params.get('tab') || params.get('scheda') || params.get('seduta')) setParams({}, { replace: true })
+    if (params.get('tab') || params.get('scheda') || params.get('seduta') || params.get('s')) setParams({}, { replace: true })
   }, [params, setParams])
   // i programmi li vede solo l'allenatore
   useEffect(() => {
@@ -66,7 +68,7 @@ export function Trainings() {
           {isCoach ? 'Personali' : 'Per me'}
         </button>
       </div>
-      {tab === 'perme' && <PersonalTab onOpenSession={setOpen} initialOpen={openAssigned} />}
+      {tab === 'perme' && <PersonalTab onOpenSession={setOpen} initialOpen={openAssigned} initialFocus={focusKey} />}
       {tab === 'programmi' && isTrainer && <PlansTab />}
       {(tab === 'settimanale' || tab === 'weekend') && (
         <>
@@ -144,14 +146,26 @@ function SessionCard({ s, onOpen }: { s: Session; onOpen: () => void }) {
         </b>
         <span className="race-meta">
           <span>
-            <Clock /> {s.time}
+            {s.meetPlace ? <Car /> : <Clock />} {s.time}
             {s.end ? `–${s.end}` : ''}
           </span>
           <span>
             <MapPin /> {s.place}
           </span>
         </span>
-        {s.distance && <span className="race-meta">{s.distance}</span>}
+        {s.meetPlace && (
+          <span className="race-meta">
+            <span>
+              <Flag /> {s.meetTime ? `${s.meetTime} · ` : ''}
+              {s.meetPlace}
+            </span>
+          </span>
+        )}
+        {!!(s.distance || s.files?.length) && (
+          <span className="race-meta">
+            {[s.distance, s.files?.length && (s.files.some((f) => /\.gpx$/i.test(f.name)) ? 'traccia GPX' : `${s.files.length} allegati`)].filter(Boolean).join(' · ')}
+          </span>
+        )}
         {s.cancelled ? (
           <span className="tag warn">
             <Ban /> annullato
@@ -185,13 +199,44 @@ function SessionSheet({ s, open, onClose, onEdit }: { s?: Session; open: boolean
   return (
     <Sheet open={open} onClose={onClose} title={x.title} wide>
       <div className="race-detail">
-        <p className="lead">
-          <Clock /> {longDate(x.date)} · {x.time}
-          {x.end ? `–${x.end}` : ''} <span className="muted">({relDays(x.date)})</span>
-        </p>
-        <p className="lead">
-          <MapPin /> {x.place}
-        </p>
+        {x.meetPlace ? (
+          <div className="meet">
+            <p className="lead">
+              <Clock /> {longDate(x.date)} <span className="muted">({relDays(x.date)})</span>
+            </p>
+            <div className="meet-steps">
+              <div>
+                <Car />
+                <span>
+                  <small>Partenza da Ferrara</small>
+                  <b>
+                    {x.time} · {x.place}
+                  </b>
+                </span>
+              </div>
+              <div>
+                <Flag />
+                <span>
+                  <small>Ritrovo e partenza dell'allenamento</small>
+                  <b>
+                    {x.meetTime ? `${x.meetTime} · ` : ''}
+                    {x.meetPlace}
+                  </b>
+                </span>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <>
+            <p className="lead">
+              <Clock /> {longDate(x.date)} · {x.time}
+              {x.end ? `–${x.end}` : ''} <span className="muted">({relDays(x.date)})</span>
+            </p>
+            <p className="lead">
+              <MapPin /> {x.place}
+            </p>
+          </>
+        )}
         {(x.type || x.distance) && (
           <div className="race-chips big">
             {x.type && (
@@ -203,10 +248,18 @@ function SessionSheet({ s, open, onClose, onEdit }: { s?: Session; open: boolean
           </div>
         )}
         {x.cancelled && <p className="notice warn">Allenamento annullato.</p>}
-        {!x.cancelled && <Weather place={x.place} date={x.date} time={x.time} />}
+        {!x.cancelled && <Weather place={x.meetPlace ?? x.place} date={x.date} time={x.meetTime ?? x.time} />}
         {!x.cancelled && (
           <ShareRow
-            ev={{ title: x.title, date: x.date, time: x.time, end: x.end, place: x.place, details: [x.distance, x.program].filter(Boolean).join(' · '), page: 'allenamenti' }}
+            ev={{
+              title: x.title,
+              date: x.date,
+              time: x.time,
+              end: x.end,
+              place: x.place,
+              details: [x.meetPlace && `Ritrovo: ${x.meetTime ? `${x.meetTime}, ` : ''}${x.meetPlace}`, x.distance, x.program].filter(Boolean).join(' · '),
+              page: 'allenamenti',
+            }}
           />
         )}
         {x.program && (
@@ -215,6 +268,7 @@ function SessionSheet({ s, open, onClose, onEdit }: { s?: Session; open: boolean
             <p className="notes">{x.program}</p>
           </>
         )}
+        <Attachments files={x.files} onChange={isCoach ? (files) => persist({ files: files.length ? files : undefined }) : undefined} />
         {!x.cancelled && (
           <div className="join">
             <MyToggle s={x} />
@@ -278,11 +332,21 @@ function SessionSheet({ s, open, onClose, onEdit }: { s?: Session; open: boolean
 
 function SessionForm({ s, onClose }: { s?: Session | 'new'; onClose: () => void }) {
   const editing = s && s !== 'new' ? s : undefined
-  const [f, setF] = useState({ title: '', date: '', time: '08:30', place: '', type: 'lungo lento', distance: '', program: '' })
+  const [f, setF] = useState({ title: '', date: '', time: '08:30', place: '', meetPlace: '', meetTime: '', type: 'lungo lento', distance: '', program: '' })
   useEffect(() => {
     if (!s) return
     const x = s === 'new' ? undefined : s
-    setF({ title: x?.title ?? '', date: x?.date ?? '', time: x?.time ?? '08:30', place: x?.place ?? '', type: x?.type ?? 'lungo lento', distance: x?.distance ?? '', program: x?.program ?? '' })
+    setF({
+      title: x?.title ?? '',
+      date: x?.date ?? '',
+      time: x?.time ?? '08:30',
+      place: x?.place ?? '',
+      meetPlace: x?.meetPlace ?? '',
+      meetTime: x?.meetTime ?? '',
+      type: x?.type ?? 'lungo lento',
+      distance: x?.distance ?? '',
+      program: x?.program ?? '',
+    })
   }, [s])
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
   const ok = f.date && f.place.trim()
@@ -295,7 +359,10 @@ function SessionForm({ s, onClose }: { s?: Session | 'new'; onClose: () => void 
       date: f.date,
       time: f.time,
       place: f.place.trim(),
+      meetPlace: f.meetPlace.trim() || undefined,
+      meetTime: f.meetPlace.trim() && f.meetTime ? f.meetTime : undefined,
       type: f.type as Session['type'],
+      files: editing?.files,
       distance: f.distance.trim() || undefined,
       program: f.program.trim() || undefined,
       createdAt: editing?.createdAt ?? Date.now(),
@@ -315,17 +382,36 @@ function SessionForm({ s, onClose }: { s?: Session | 'new'; onClose: () => void 
         <Field label="Titolo" hint="facoltativo: altrimenti uso il tipo">
           <input value={f.title} onChange={set('title')} placeholder="es. Lungo lento sulle mura" />
         </Field>
-        <div className="two">
-          <Field label="Data">
-            <input type="date" value={f.date} min={today()} onChange={set('date')} />
-          </Field>
-          <Field label="Ritrovo alle">
-            <input type="time" value={f.time} onChange={set('time')} />
-          </Field>
-        </div>
-        <Field label="Luogo di ritrovo">
-          <input value={f.place} onChange={set('place')} placeholder="es. Parco Urbano, Ferrara" />
+        <Field label="Data">
+          <input type="date" value={f.date} min={today()} onChange={set('date')} />
         </Field>
+        <fieldset className="meet-edit">
+          <legend>
+            <Car /> Partenza da Ferrara
+          </legend>
+          <div className="two narrow-first">
+            <Field label="Ora">
+              <input type="time" value={f.time} onChange={set('time')} />
+            </Field>
+            <Field label="Luogo">
+              <input value={f.place} onChange={set('place')} placeholder="es. Parcheggio Ex MOF" />
+            </Field>
+          </div>
+        </fieldset>
+        <fieldset className="meet-edit">
+          <legend>
+            <Flag /> Ritrovo e partenza dell'allenamento
+          </legend>
+          <div className="two narrow-first">
+            <Field label="Ora partenza">
+              <input type="time" value={f.meetTime} onChange={set('meetTime')} />
+            </Field>
+            <Field label="Luogo di ritrovo">
+              <input value={f.meetPlace} onChange={set('meetPlace')} placeholder="es. Rifugio Monte Grande, Teolo" />
+            </Field>
+          </div>
+          <small className="muted">Facoltativo: se l'allenamento parte da Ferrara, lascia vuoto.</small>
+        </fieldset>
         <Field label="Distanza / dislivello">
           <input value={f.distance} onChange={set('distance')} placeholder="es. 18 km · 300 m D+" />
         </Field>

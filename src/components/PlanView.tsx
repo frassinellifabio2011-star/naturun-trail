@@ -1,7 +1,7 @@
 import { CalendarDays, Flag, ListChecks, Target } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDocument } from "../data/store";
-import type { PlanWeek, Race } from "../data/types";
+import type { Attachment, PlanWeek, Race } from "../data/types";
 import { longDate, relDays, today } from "../lib/dates";
 import {
   sessionsOf,
@@ -11,6 +11,7 @@ import {
   weekRange,
 } from "../lib/plans";
 import { MonthCalendar } from "./MonthCalendar";
+import { Attachments } from "./Attachments";
 
 const labelOf = (title: string) =>
   title.replace(/^settimana\s*\d+\s*[·:–-]?\s*/i, "");
@@ -25,6 +26,8 @@ export function PlanView({
   canTick,
   onToggle,
   preview,
+  skipped,
+  focus,
 }: {
   plan: {
     weeks: PlanWeek[];
@@ -32,15 +35,18 @@ export function PlanView({
     objective?: string;
     goal?: string;
     raceId?: string;
+    files?: Attachment[];
   };
   done: Set<string>;
   canTick: boolean;
   onToggle: (key: string) => void;
   preview?: boolean; // modello dell'allenatore: niente spunte né avanzamento
+  skipped?: Set<string>; // sedute saltate
+  focus?: string; // seduta da mostrare subito (es. aperta dalla schermata Oggi)
 }) {
   const race = useDocument<Race>("races", plan.raceId);
   const [view, setView] = useState<"settimane" | "calendario">("settimane");
-  const [flash, setFlash] = useState<string>();
+  const [flash, setFlash] = useState<string | undefined>(focus);
   const t = today();
   const all = sessionsOf(plan);
   const pct = Math.round((done.size / Math.max(1, totalSessions(plan))) * 100);
@@ -51,16 +57,25 @@ export function PlanView({
           t < weekMonday(plan.start!, wi + 1),
       )
     : -1;
-  const next = all.find((s) => s.date && s.date >= t && !done.has(s.key));
+  const next = all.find(
+    (s) => s.date && s.date >= t && !done.has(s.key) && !skipped?.has(s.key),
+  );
 
   // dal calendario alla seduta nella vista per settimane
   useEffect(() => {
     if (!flash || view !== "settimane") return;
-    document
-      .getElementById(`s-${flash}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    const timer = setTimeout(() => setFlash(undefined), 1800);
-    return () => clearTimeout(timer);
+    const go = setTimeout(
+      () =>
+        document
+          .getElementById(`s-${flash}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" }),
+      350,
+    );
+    const timer = setTimeout(() => setFlash(undefined), 2600);
+    return () => {
+      clearTimeout(go);
+      clearTimeout(timer);
+    };
   }, [flash, view]);
 
   return (
@@ -79,6 +94,7 @@ export function PlanView({
         {plan.start && <span>dal {longDate(plan.start)}</span>}
       </div>
       {plan.goal && <p className="notes">{plan.goal}</p>}
+      <Attachments files={plan.files} />
       {!preview && (
         <div className="plan-progress">
           <span className="progress big">
@@ -124,7 +140,7 @@ export function PlanView({
               id: s.key,
               date: s.date!,
               label: s.text,
-              sub: `Settimana ${s.wi + 1}${done.has(s.key) ? " · fatta" : ""}`,
+              sub: `Settimana ${s.wi + 1}${done.has(s.key) ? " · fatta" : skipped?.has(s.key) ? " · saltata" : ""}`,
               tone: done.has(s.key) ? "fatta" : "seduta",
             }))}
           legend={[
@@ -183,8 +199,19 @@ export function PlanView({
                       {["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"][s.day]}
                     </b>
                   ) : null}
-                  <span className={done.has(s.key) ? "done" : ""}>
+                  <span
+                    className={
+                      done.has(s.key)
+                        ? "done"
+                        : skipped?.has(s.key)
+                          ? "skipped"
+                          : ""
+                    }
+                  >
                     {s.text}
+                    {!done.has(s.key) && skipped?.has(s.key) && (
+                      <i className="skip-tag">saltata</i>
+                    )}
                   </span>
                 </label>
               ))}

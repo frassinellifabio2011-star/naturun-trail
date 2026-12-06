@@ -11,8 +11,14 @@ on:
           - delete-proposals
           - retry-personal
           - phones
+          - add-races
+          - add-plan
       match:
         description: 'Solo gli avvisi che contengono questo testo (facoltativo)'
+        type: string
+        default: ''
+      payload:
+        description: 'Contenuto (solo per add-plan)'
         type: string
         default: ''
       dry_run:

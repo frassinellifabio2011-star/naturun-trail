@@ -1,4 +1,4 @@
-import { AlertTriangle, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flag, MapPin, Megaphone, Undo2, Vote as VoteIcon } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flag, MapPin, Megaphone, SkipForward, Undo2, Vote as VoteIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { setDoc, updateDoc, useCol, useDocument, useGroup, useWhere } from '../data/store'
 import type { Assigned, Attendance, Member, MemberPrivate, Poll, Race, Session } from '../data/types'
@@ -85,8 +85,9 @@ export function Home() {
  */
 function NextWorkout() {
   const { me } = useMe()
+  const nav = useNavigate()
   const mine = useWhere<Assigned>('assigned', 'memberId', me?.id)
-  const [undo, setUndo] = useState<{ id: string; key: string; text: string }>()
+  const [undo, setUndo] = useState<{ id: string; key: string; text: string; skip: boolean }>()
   const t = today()
 
   const next = useMemo(() => {
@@ -94,8 +95,10 @@ function NextWorkout() {
       .map((a) => {
         const all = sessionsOf(a)
         const done = new Set(a.done ?? [])
-        const s = all.find((x) => !done.has(x.key))
-        return s ? { a, s, n: done.size + 1, tot: totalSessions(a) } : undefined
+        const skipped = new Set(a.skipped ?? [])
+        const s = all.find((x) => !done.has(x.key) && !skipped.has(x.key))
+        const n = all.findIndex((x) => x.key === s?.key) + 1
+        return s ? { a, s, n, tot: totalSessions(a) } : undefined
       })
       .filter((x): x is NonNullable<typeof x> => !!x)
     // prima quella con la data più vicina (le sedute senza data vengono dopo)
@@ -111,19 +114,24 @@ function NextWorkout() {
   if (!mine.length) return null
   const finished = !next
 
-  const markDone = async () => {
+  // Fatto: conta come seduta fatta. Salta: passa alla prossima senza contarla.
+  const mark = async (skip: boolean) => {
     if (!next) return
-    const done = [...new Set([...(next.a.done ?? []), next.s.key])]
-    navigator.vibrate?.(20)
-    setUndo({ id: next.a.id, key: next.s.key, text: next.s.text })
-    await updateDoc<Assigned>('assigned', next.a.id, { done, updatedAt: Date.now() })
+    const field = skip ? 'skipped' : 'done'
+    const list = [...new Set([...(next.a[field] ?? []), next.s.key])]
+    navigator.vibrate?.(skip ? 10 : 20)
+    setUndo({ id: next.a.id, key: next.s.key, text: next.s.text, skip })
+    await updateDoc<Assigned>('assigned', next.a.id, { [field]: list, updatedAt: Date.now() })
   }
   const undoLast = async () => {
     if (!undo) return
     const a = mine.find((x) => x.id === undo.id)
     setUndo(undefined)
-    if (a) await updateDoc<Assigned>('assigned', a.id, { done: (a.done ?? []).filter((k) => k !== undo.key), updatedAt: Date.now() })
+    const field = undo.skip ? 'skipped' : 'done'
+    if (a) await updateDoc<Assigned>('assigned', a.id, { [field]: (a[field] ?? []).filter((k) => k !== undo.key), updatedAt: Date.now() })
   }
+  // tocchi l'allenamento: si apre la tua scheda proprio su questa seduta
+  const openPlan = () => next && nav(`/allenamenti?scheda=${next.a.id}&s=${next.s.key}`)
 
   const when = !next?.s.date ? 'Quando vuoi' : next.s.date < t ? 'Da recuperare' : next.s.date === t ? 'Oggi' : `${longDate(next.s.date)} · ${relDays(next.s.date)}`
 
@@ -137,25 +145,33 @@ function NextWorkout() {
         </div>
       ) : (
         <div className="my-workout-card" key={`${next.a.id}-${next.s.key}`}>
-          <small>
-            <Dumbbell /> Il tuo allenamento · {when}
-          </small>
-          <b>{next.s.text}</b>
-          <Link to={`/allenamenti?scheda=${next.a.id}`} className="my-workout-plan">
-            {next.a.title} · seduta {next.n} di {next.tot}
-          </Link>
+          <button className="my-workout-open" onClick={openPlan} aria-label={`Apri la scheda ${next.a.title} su questa seduta`}>
+            <small>
+              <Dumbbell /> Il tuo allenamento · {when}
+            </small>
+            <b>{next.s.text}</b>
+            <span className="my-workout-plan">
+              {next.a.title} · seduta {next.n} di {next.tot}
+              <ChevronRight />
+            </span>
+          </button>
           <div className="my-workout-bar" aria-hidden="true">
             <i style={{ width: `${Math.round(((next.n - 1) / Math.max(1, next.tot)) * 100)}%` }} />
           </div>
-          <button className="my-workout-done" onClick={markDone}>
-            <Check /> Fatto
-          </button>
+          <div className="my-workout-actions">
+            <button className="my-workout-skip" onClick={() => mark(true)}>
+              <SkipForward /> Salta
+            </button>
+            <button className="my-workout-done" onClick={() => mark(false)}>
+              <Check /> Fatto
+            </button>
+          </div>
         </div>
       )}
       {undo && (
         <div className="my-workout-undo">
           <span>
-            Segnato: <b>{undo.text}</b>
+            {undo.skip ? 'Saltato' : 'Segnato'}: <b>{undo.text}</b>
           </span>
           <button onClick={undoLast}>
             <Undo2 /> Annulla

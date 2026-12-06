@@ -35,7 +35,8 @@ export function MyCalendar({
     for (const s of sessionsOf(a))
       if (s.date) {
         const done = a.done?.includes(s.key)
-        events.push({ id: `a|${a.id}`, date: s.date, label: s.text, sub: `${a.title}${done ? ' · fatta' : ''}`, tone: done ? 'fatta' : 'seduta' })
+        const skip = !done && a.skipped?.includes(s.key)
+        events.push({ id: `a|${a.id}`, date: s.date, label: s.text, sub: `${a.title}${done ? ' · fatta' : skip ? ' · saltata' : ''}`, tone: done ? 'fatta' : 'seduta' })
       }
   for (const s of sessions) {
     if (s.cancelled) continue

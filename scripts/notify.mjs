@@ -185,7 +185,10 @@ if (HOUR >= 18) {
   ]
   for (const s of list) {
     if (s.cancelled) continue
-    await notify(`train-${s.id}`, activeMembers, 'allenamenti', `Domani: ${s.title}`, `${s.time}${s.end ? `–${s.end}` : ''} · ${s.place}${s.distance ? ` · ${s.distance}` : ''}`, '#/allenamenti')
+    const where = s.meetPlace
+      ? `da Ferrara ${s.time} (${s.place}) · ritrovo ${s.meetTime ? `${s.meetTime} ` : ''}${s.meetPlace}`
+      : `${s.time}${s.end ? `–${s.end}` : ''} · ${s.place}`
+    await notify(`train-${s.id}`, activeMembers, 'allenamenti', `Domani: ${s.title}`, `${where}${s.distance ? ` · ${s.distance}` : ''}`, '#/allenamenti')
   }
 }
 

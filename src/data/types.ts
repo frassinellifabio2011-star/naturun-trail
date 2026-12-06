@@ -57,6 +57,7 @@ export interface Race {
   status: RaceStatus
   proposedBy: string // Member.id, oppure "calendario" se trovata in automatico
   source?: 'podisti' | 'utmb' // gara trovata in automatico
+  files?: Attachment[] // traccia GPX, regolamento…
   createdAt: number
 }
 
@@ -71,6 +72,13 @@ export interface Entry {
   position?: string
   elevation?: number // D+ in metri del percorso fatto (se diverso da quello della gara)
   at: number
+}
+
+/** File allegato (PDF o traccia GPX) salvato in files/{id} */
+export interface Attachment {
+  id: string
+  name: string
+  size: number
 }
 
 export interface Comment {
@@ -95,14 +103,17 @@ export interface TrainingTemplate {
 export interface Session {
   id: string // per le settimanali: "<template>-<data>"
   date: string
-  time: string
+  time: string // per le uscite: partenza da Ferrara
   end?: string
-  place: string
+  place: string // per le uscite: luogo di partenza da Ferrara
+  meetPlace?: string // uscite: ritrovo sul posto (dove parte l'allenamento)
+  meetTime?: string // uscite: ora di partenza dell'allenamento sul posto
   title: string
   kind: 'settimanale' | 'weekend'
   type?: 'lungo lento' | 'collinare' | 'trail' | 'ripetute' | 'altro'
   distance?: string
   program?: string // programma della seduta
+  files?: Attachment[] // PDF del programma, traccia GPX
   cancelled?: boolean
   templateId?: string
   createdAt: number
@@ -207,6 +218,7 @@ export interface Plan {
   start?: string // lunedì della prima settimana (AAAA-MM-GG): dà le date alle sedute
   raceId?: string // gara obiettivo
   weeks: PlanWeek[]
+  files?: Attachment[] // PDF delle settimane, tracce GPX
   by: string
   at: number
   updatedAt?: number
@@ -230,6 +242,8 @@ export interface Assigned {
   by: string // chi l'ha assegnato
   at: number
   done?: string[] // sedute fatte, "settimana-seduta"
+  skipped?: string[] // sedute saltate (non contano come fatte)
+  files?: Attachment[]
   feedback?: string // nota dell'atleta per l'allenatore
   updatedAt?: number
 }

@@ -1,10 +1,11 @@
 import { CalendarClock, Check, Copy, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useCol } from '../data/store'
-import type { PlanWeek, Race } from '../data/types'
+import type { Attachment, PlanWeek, Race } from '../data/types'
 import { addDays, iso, longDate, parse, today } from '../lib/dates'
 import { DAY_SHORT, mondayOf, OBJECTIVES, weekRange } from '../lib/plans'
 import { Field } from './ui'
+import { Attachments } from './Attachments'
 
 export interface PlanDraft {
   title: string
@@ -13,6 +14,7 @@ export interface PlanDraft {
   start?: string
   raceId?: string
   weeks: PlanWeek[]
+  files?: Attachment[]
 }
 
 interface Row {
@@ -61,6 +63,7 @@ export function PlanEditor({
   const [start, setStart] = useState('')
   const [raceId, setRaceId] = useState('')
   const [weeks, setWeeks] = useState<WeekDraft[]>([EMPTY_WEEK()])
+  const [files, setFiles] = useState<Attachment[]>([])
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -70,6 +73,7 @@ export function PlanEditor({
     setStart(initial?.start ?? '')
     setRaceId(initial?.raceId ?? '')
     setWeeks(initial?.weeks.length ? toDraft(initial.weeks) : [EMPTY_WEEK()])
+    setFiles(initial?.files ?? [])
   }, [initial])
 
   const upcoming = races.filter((r) => r.status !== 'proposta' && r.date >= today()).sort((a, b) => a.date.localeCompare(b.date))
@@ -95,7 +99,7 @@ export function PlanEditor({
         }
       })
       .filter((w) => w.items.length)
-    await onSave({ title: title.trim(), objective, goal: goal.trim() || undefined, start: start || undefined, raceId: raceId || undefined, weeks: clean })
+    await onSave({ title: title.trim(), objective, goal: goal.trim() || undefined, start: start || undefined, raceId: raceId || undefined, weeks: clean, files: files.length ? files : undefined })
     setBusy(false)
   }
 
@@ -115,7 +119,7 @@ export function PlanEditor({
         </div>
       </Field>
       <Field label="Indicazioni" hint="facoltativo: a chi è rivolto, ritmi, avvertenze">
-        <input value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="es. chi corre già 30' di fila, 4 uscite a settimana" />
+        <textarea rows={3} value={goal} onChange={(e) => setGoal(e.target.value)} placeholder="es. chi corre già 30' di fila, 4 uscite a settimana; legenda dei ritmi" />
       </Field>
       <div className="two">
         <Field label="Gara obiettivo" hint="facoltativa">
@@ -137,6 +141,11 @@ export function PlanEditor({
           <CalendarClock /> Fai finire la scheda la settimana della gara ({weeks.length} {weeks.length === 1 ? 'settimana' : 'settimane'})
         </button>
       )}
+
+      <div className="field">
+        <span className="field-label">Allegati</span>
+        <Attachments files={files} onChange={setFiles} title={false} />
+      </div>
 
       {weeks.map((w, wi) => (
         <section key={wi} className="week-edit">

@@ -1,0 +1,932 @@
+[
+ {
+  "id": "cal27-corsa-della-bora-s1-trail",
+  "title": "Corsa della Bora – S1 Trail",
+  "date": "2027-01-09",
+  "place": "Trieste – Sistiana (TS)",
+  "kind": "trail",
+  "distances": [
+   "116 km",
+   "55 km",
+   "36 km",
+   "23 km",
+   "15 km"
+  ],
+  "url": "https://www.s1trail.com/"
+ },
+ {
+  "id": "cal27-montefortiana",
+  "title": "Montefortiana",
+  "date": "2027-01-17",
+  "place": "Monteforte d'Alpone (VR)",
+  "kind": "trail",
+  "distances": [
+   "20 km",
+   "14 km",
+   "9 km",
+   "6 km"
+  ],
+  "url": "https://www.montefortiana.org/",
+  "notes": "Manifestazione dal 15 al 17 gennaio; i percorsi sono la domenica."
+ },
+ {
+  "id": "cal27-winter-trail-golf-del-ducato",
+  "title": "Winter Trail Golf del Ducato",
+  "date": "2027-01-17",
+  "place": "Sala Baganza (PR)",
+  "kind": "trail",
+  "distances": [
+   "27 km",
+   "10 km"
+  ],
+  "elevation": 740
+ },
+ {
+  "id": "cal27-trail-della-gallinara",
+  "title": "Trail della Gallinara",
+  "date": "2027-01-17",
+  "place": "Albenga (SV)",
+  "kind": "trail",
+  "distances": [
+   "30 km",
+   "12 km"
+  ]
+ },
+ {
+  "id": "cal27-ronda-ghibellina-trail",
+  "title": "Ronda Ghibellina Trail",
+  "date": "2027-01-30",
+  "place": "Castiglion Fiorentino (AR)",
+  "kind": "trail",
+  "distances": [
+   "70 km",
+   "46 km",
+   "24 km",
+   "15 km"
+  ],
+  "elevation": 3100,
+  "url": "https://www.rondaghibellina.it/",
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-bosco-sacro-trail",
+  "title": "Bosco Sacro Trail",
+  "date": "2027-01-31",
+  "place": "Lugo di Vicenza (VI)",
+  "kind": "trail",
+  "distances": [
+   "22 km"
+  ],
+  "elevation": 1100,
+  "url": "https://www.boscosacrotrail.it/"
+ },
+ {
+  "id": "cal27-trail-delle-terre-rosse",
+  "title": "Trail delle Terre Rosse",
+  "date": "2027-01-31",
+  "place": "Volpago del Montello (TV)",
+  "kind": "trail",
+  "distances": []
+ },
+ {
+  "id": "cal27-alpe-adria-ultra-trail",
+  "title": "Alpe Adria Ultra Trail",
+  "date": "2027-02-07",
+  "place": "Val Saisera, Malborghetto-Valbruna (UD)",
+  "kind": "trail",
+  "distances": [
+   "118 km",
+   "55 km",
+   "31 km",
+   "24 km",
+   "12 km"
+  ],
+  "elevation": 8031,
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-rovigo-in-love-half-marathon",
+  "title": "Rovigo in Love Half Marathon",
+  "date": "2027-02-07",
+  "place": "Rovigo",
+  "kind": "strada",
+  "distances": [
+   "21 km",
+   "10 km",
+   "5 km"
+  ],
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-valmaremola-trail",
+  "title": "Valmaremola Trail",
+  "date": "2027-02-07",
+  "place": "Pietra Ligure (SV)",
+  "kind": "trail",
+  "distances": [
+   "54 km",
+   "15 km"
+  ]
+ },
+ {
+  "id": "cal27-aim-trail",
+  "title": "AIM Trail",
+  "date": "2027-02-21",
+  "place": "Malo (VI)",
+  "kind": "trail",
+  "distances": [
+   "39 km",
+   "21 km"
+  ],
+  "elevation": 1700,
+  "url": "https://www.aimtrail.it/"
+ },
+ {
+  "id": "cal27-sanremo-trail-ultra-trail",
+  "title": "Sanremo Trail & Ultra Trail",
+  "date": "2027-02-27",
+  "place": "Sanremo (IM)",
+  "kind": "trail",
+  "distances": [
+   "62 km",
+   "33 km",
+   "10 km"
+  ],
+  "elevation": 3270,
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara. Data 2027 non ancora ufficiale."
+ },
+ {
+  "id": "cal27-6-ore-pastrengo-trail-fest",
+  "title": "6 Ore Pastrengo Trail Fest",
+  "date": "2027-02-27",
+  "place": "Forte Degenfeld, Pastrengo (VR)",
+  "kind": "trail",
+  "distances": [
+   "6 ore"
+  ],
+  "elevation": 350,
+  "url": "https://www.veronatrailrunners.it/6-ore/",
+  "notes": "Anello di circa 7 km e 350 m D+ da ripetere per 6 ore."
+ },
+ {
+  "id": "cal27-ferrara-marathon",
+  "title": "Ferrara Marathon",
+  "date": "2027-02-28",
+  "place": "Ferrara",
+  "kind": "strada",
+  "distances": [
+   "42 km",
+   "21 km",
+   "10 km"
+  ],
+  "url": "https://ferraramarathon.com/"
+ },
+ {
+  "id": "cal27-arrancabotta",
+  "title": "Arrancabotta",
+  "date": "2027-02-28",
+  "place": "Botta di Sedrina (BG)",
+  "kind": "trail",
+  "distances": [
+   "23 km",
+   "15 km"
+  ],
+  "url": "https://www.arrancabotta.it/"
+ },
+ {
+  "id": "cal27-campo-dei-fiori-trail",
+  "title": "Campo dei Fiori Trail",
+  "date": "2027-03-06",
+  "place": "Gavirate (VA)",
+  "kind": "trail",
+  "distances": [
+   "70 km",
+   "15 km"
+  ],
+  "url": "https://campodeifioritrail.it/"
+ },
+ {
+  "id": "cal27-trail-del-marchesato",
+  "title": "Trail del Marchesato",
+  "date": "2027-03-07",
+  "place": "Finale Ligure (SV)",
+  "kind": "trail",
+  "distances": [
+   "66 km",
+   "38 km",
+   "16 km"
+  ],
+  "elevation": 3500,
+  "url": "https://www.traildelmarchesato.it/"
+ },
+ {
+  "id": "cal27-chianti-ultra-trail-by-utmb",
+  "title": "Chianti Ultra Trail by UTMB",
+  "date": "2027-03-18",
+  "place": "Gaiole in Chianti (SI)",
+  "kind": "trail",
+  "distances": [
+   "123 km",
+   "73 km",
+   "46 km",
+   "20 km",
+   "10 km"
+  ],
+  "elevation": 5200,
+  "url": "https://chianti.utmb.world/"
+ },
+ {
+  "id": "cal27-ultrabericus-trail",
+  "title": "Ultrabericus Trail",
+  "date": "2027-03-20",
+  "place": "Vicenza",
+  "kind": "trail",
+  "distances": [
+   "65 km",
+   "42 km",
+   "21 km",
+   "13 km"
+  ],
+  "elevation": 2500,
+  "url": "https://ultrabericus.it/"
+ },
+ {
+  "id": "cal27-sciacchetrail-cinque-terre",
+  "title": "SciaccheTrail – Cinque Terre",
+  "date": "2027-03-20",
+  "place": "Monterosso al Mare (SP)",
+  "kind": "trail",
+  "distances": [
+   "47 km"
+  ],
+  "elevation": 2600,
+  "url": "https://www.sciacchetrail.com/"
+ },
+ {
+  "id": "cal27-raviolo-trail",
+  "title": "Raviolo Trail",
+  "date": "2027-03-21",
+  "place": "Casalfiumanese (BO)",
+  "kind": "trail",
+  "distances": [
+   "16 km"
+  ],
+  "elevation": 600,
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-dolomiti-beer-trail",
+  "title": "Dolomiti Beer Trail",
+  "date": "2027-03-27",
+  "place": "Pedavena (BL)",
+  "kind": "trail",
+  "distances": [
+   "55 km",
+   "30 km",
+   "12 km"
+  ],
+  "elevation": 3000
+ },
+ {
+  "id": "cal27-tce-traversata-dei-colli-euganei",
+  "title": "TCE – Traversata dei Colli Euganei",
+  "date": "2027-03-28",
+  "place": "Colli Euganei (PD)",
+  "kind": "trail",
+  "distances": [
+   "42 km",
+   "22 km"
+  ],
+  "elevation": 2400,
+  "url": "https://traversatacollieuganei.it/",
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-istria-100-by-utmb",
+  "title": "Istria 100 by UTMB",
+  "date": "2027-04-01",
+  "place": "Umago, Istria (Croazia)",
+  "kind": "trail",
+  "distances": [
+   "168 km",
+   "110 km",
+   "69 km",
+   "42 km",
+   "21 km"
+  ],
+  "elevation": 6800,
+  "url": "https://istria.utmb.world/"
+ },
+ {
+  "id": "cal27-alpenplus-otzi-trailrun",
+  "title": "Alpenplus Ötzi Trailrun",
+  "date": "2027-04-08",
+  "place": "Naturno (BZ)",
+  "kind": "trail",
+  "distances": [
+   "45 km",
+   "30 km",
+   "15 km",
+   "8 km"
+  ],
+  "elevation": 3400
+ },
+ {
+  "id": "cal27-elba-trail",
+  "title": "Elba Trail",
+  "date": "2027-04-10",
+  "place": "Marciana Marina (LI)",
+  "kind": "trail",
+  "distances": [
+   "58 km",
+   "43 km",
+   "28 km",
+   "14 km"
+  ],
+  "elevation": 3220
+ },
+ {
+  "id": "cal27-alpe-della-luna-trail",
+  "title": "Alpe della Luna Trail",
+  "date": "2027-04-11",
+  "place": "Badia Tedalda (AR)",
+  "kind": "trail",
+  "distances": [
+   "52 km"
+  ],
+  "elevation": 3300,
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-tuscany-crossing",
+  "title": "Tuscany Crossing",
+  "date": "2027-04-16",
+  "place": "Castiglione d'Orcia (SI)",
+  "kind": "trail",
+  "distances": [
+   "161 km",
+   "103 km",
+   "53 km",
+   "15 km"
+  ],
+  "elevation": 5720,
+  "url": "https://www.tuscanycrossing.com/"
+ },
+ {
+  "id": "cal27-trail-della-riva",
+  "title": "Trail della Riva",
+  "date": "2027-04-17",
+  "place": "Roccamalatina (MO)",
+  "kind": "trail",
+  "distances": [
+   "34 km",
+   "20 km",
+   "15 km"
+  ],
+  "elevation": 1950,
+  "url": "https://www.traildellariva.com/",
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-malcesine-baldo-trail",
+  "title": "Malcesine Baldo Trail",
+  "date": "2027-04-24",
+  "place": "Malcesine (VR)",
+  "kind": "trail",
+  "distances": [
+   "60 km",
+   "41 km",
+   "26 km",
+   "16 km"
+  ],
+  "elevation": 3900,
+  "url": "https://malcesinebaldotrail.run/"
+ },
+ {
+  "id": "cal27-50-km-di-romagna",
+  "title": "50 km di Romagna",
+  "date": "2027-04-25",
+  "place": "Castel Bolognese (RA)",
+  "kind": "strada",
+  "distances": [
+   "50 km"
+  ],
+  "url": "https://www.50kmdiromagna.com/",
+  "notes": "Nome scritto \"5p di Romagna\": probabilmente è la 50 km di Romagna, da verificare."
+ },
+ {
+  "id": "cal27-mugello-trail",
+  "title": "Mugello Trail",
+  "date": "2027-04-25",
+  "place": "Badia di Moscheta, Firenzuola (FI)",
+  "kind": "trail",
+  "distances": [
+   "23,5 km"
+  ],
+  "elevation": 1280,
+  "url": "https://www.ultratrailmugello.it/"
+ },
+ {
+  "id": "cal27-krash-trail",
+  "title": "Krash Trail",
+  "date": "2027-05-01",
+  "place": "Faenza (RA)",
+  "kind": "trail",
+  "distances": [
+   "33 km",
+   "21 km",
+   "10 km"
+  ],
+  "elevation": 1200
+ },
+ {
+  "id": "cal27-dozza-wine-trail",
+  "title": "Dozza Wine Trail",
+  "date": "2027-05-02",
+  "place": "Dozza (BO)",
+  "kind": "trail",
+  "distances": [],
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara. Data 2027 non ancora uscita: inizio maggio."
+ },
+ {
+  "id": "cal27-utlac-ultra-trail-lago-di-como",
+  "title": "UTLAC – Ultra Trail Lago di Como",
+  "date": "2027-05-05",
+  "place": "Lago di Como",
+  "kind": "trail",
+  "distances": [
+   "259 km",
+   "122 km",
+   "62 km",
+   "32 km",
+   "13 km"
+  ],
+  "elevation": 12430
+ },
+ {
+  "id": "cal27-monte-catria-extreme-trail",
+  "title": "Monte Catria Extreme Trail",
+  "date": "2027-05-09",
+  "place": "Serra Sant'Abbondio (PU)",
+  "kind": "trail",
+  "distances": [
+   "54 km",
+   "30 km",
+   "16 km"
+  ],
+  "elevation": 4200
+ },
+ {
+  "id": "cal27-garda-trentino-trail",
+  "title": "Garda Trentino Trail",
+  "date": "2027-05-14",
+  "place": "Bolognano di Arco (TN)",
+  "kind": "trail",
+  "distances": [
+   "100 km",
+   "75 km",
+   "44 km",
+   "30 km",
+   "12 km"
+  ],
+  "elevation": 3740,
+  "url": "https://www.gardatrentinotrail.it/"
+ },
+ {
+  "id": "cal27-ferriere-trail-festival",
+  "title": "Ferriere Trail Festival",
+  "date": "2027-05-14",
+  "place": "Ferriere (PC)",
+  "kind": "trail",
+  "distances": [
+   "90 km",
+   "46 km",
+   "18 km"
+  ],
+  "elevation": 5000,
+  "url": "https://ferrieretrailfestival.it/"
+ },
+ {
+  "id": "cal27-gran-raid-delle-prealpi-trevigiane",
+  "title": "Gran Raid delle Prealpi Trevigiane",
+  "date": "2027-05-15",
+  "place": "Vittorio Veneto (TV)",
+  "kind": "trail",
+  "distances": [
+   "61 km",
+   "44 km",
+   "20 km"
+  ],
+  "elevation": 3576
+ },
+ {
+  "id": "cal27-porte-di-pietra",
+  "title": "Porte di Pietra",
+  "date": "2027-05-15",
+  "place": "Cantalupo Ligure (AL)",
+  "kind": "trail",
+  "distances": [
+   "72 km"
+  ],
+  "elevation": 4200
+ },
+ {
+  "id": "cal27-trail-del-falterona",
+  "title": "Trail del Falterona",
+  "date": "2027-05-16",
+  "place": "Pratovecchio (AR)",
+  "kind": "trail",
+  "distances": [
+   "50 km",
+   "28 km",
+   "13 km"
+  ],
+  "url": "https://www.traildelfalterona.it/"
+ },
+ {
+  "id": "cal27-100-km-del-passatore",
+  "title": "100 km del Passatore",
+  "date": "2027-05-22",
+  "place": "Firenze → Faenza",
+  "kind": "strada",
+  "distances": [
+   "100 km"
+  ],
+  "url": "https://www.100kmdelpassatore.it/"
+ },
+ {
+  "id": "cal27-valdobbiadenepianezze-trail",
+  "title": "Valdobbiadene–Pianezze Trail",
+  "date": "2027-05-30",
+  "place": "Valdobbiadene (TV)",
+  "kind": "trail",
+  "distances": [
+   "24 km",
+   "12 km",
+   "4,3 km"
+  ],
+  "elevation": 1500
+ },
+ {
+  "id": "cal27-cortinadobbiaco-run",
+  "title": "Cortina–Dobbiaco Run",
+  "date": "2027-05-30",
+  "place": "Cortina d'Ampezzo (BL)",
+  "kind": "strada",
+  "distances": [
+   "30 km"
+  ],
+  "url": "https://www.cortinadobbiacorun.it/",
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-top-dolomites-trail",
+  "title": "Top Dolomites Trail",
+  "date": "2027-06-04",
+  "place": "Pinzolo (TN)",
+  "kind": "trail",
+  "distances": [
+   "102 km",
+   "71 km",
+   "50 km",
+   "40 km",
+   "22 km",
+   "10 km"
+  ],
+  "elevation": 5000,
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-resegup",
+  "title": "ResegUp",
+  "date": "2027-06-05",
+  "place": "Lecco",
+  "kind": "trail",
+  "distances": [
+   "24 km"
+  ],
+  "elevation": 1800,
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-smat-sasso-marconi-trail",
+  "title": "SMAT – Sasso Marconi Trail",
+  "date": "2027-06-06",
+  "place": "Sasso Marconi (BO)",
+  "kind": "trail",
+  "distances": [
+   "26 km",
+   "15 km"
+  ],
+  "elevation": 1000,
+  "url": "https://bolognatrailteam.run/smat/",
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-dolomiti-extreme-trail",
+  "title": "Dolomiti Extreme Trail",
+  "date": "2027-06-11",
+  "place": "Forno di Zoldo (BL)",
+  "kind": "trail",
+  "distances": [
+   "102 km",
+   "76 km",
+   "58 km",
+   "38 km",
+   "21 km",
+   "13 km"
+  ],
+  "elevation": 6500,
+  "url": "https://dolomitiextremetrail.com/"
+ },
+ {
+  "id": "cal27-monte-rosa-skymarathon",
+  "title": "Monte Rosa SkyMarathon",
+  "date": "2027-06-12",
+  "place": "Alagna Valsesia (VC)",
+  "kind": "trail",
+  "distances": [
+   "25 km"
+  ],
+  "url": "https://www.monterosaskymarathon.com/",
+  "notes": "5.000 m di dislivello tra salita e discesa."
+ },
+ {
+  "id": "cal27-doppiaw-ultra",
+  "title": "DoppiaW Ultra",
+  "date": "2027-06-18",
+  "place": "Tirano (SO)",
+  "kind": "trail",
+  "distances": [
+   "104 km",
+   "62 km",
+   "35 km",
+   "16 km"
+  ],
+  "elevation": 6900,
+  "url": "https://www.doppiaw.com/"
+ },
+ {
+  "id": "cal27-lavaredo-ultra-trail-by-utmb",
+  "title": "Lavaredo Ultra Trail by UTMB",
+  "date": "2027-06-24",
+  "place": "Cortina d'Ampezzo (BL)",
+  "kind": "trail",
+  "distances": [
+   "120 km",
+   "80 km",
+   "50 km",
+   "20 km"
+  ],
+  "elevation": 5800,
+  "url": "https://lavaredo.utmb.world/"
+ },
+ {
+  "id": "cal27-soca-outdoor-festival-soca-trail",
+  "title": "Soča Outdoor Festival (Soča Trail)",
+  "date": "2027-06-26",
+  "place": "Tolmino (Slovenia)",
+  "kind": "trail",
+  "distances": [
+   "53 km",
+   "41 km",
+   "30 km",
+   "22 km",
+   "14 km",
+   "10 km"
+  ],
+  "url": "https://soca-outdoor.com/"
+ },
+ {
+  "id": "cal27-primiero-dolomiti-marathon",
+  "title": "Primiero Dolomiti Marathon",
+  "date": "2027-07-03",
+  "place": "Fiera di Primiero (TN)",
+  "kind": "trail",
+  "distances": [
+   "42 km",
+   "26 km",
+   "16 km"
+  ],
+  "elevation": 1242
+ },
+ {
+  "id": "cal27-tzimbar-race",
+  "title": "Tzimbar Race",
+  "date": "2027-07-04",
+  "place": "Erbezzo (VR)",
+  "kind": "trail",
+  "distances": [
+   "56 km",
+   "36 km",
+   "15 km",
+   "7 km"
+  ],
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-dolomyths-run",
+  "title": "DoloMyths Run",
+  "date": "2027-07-09",
+  "place": "Canazei (TN)",
+  "kind": "trail",
+  "distances": [
+   "42 km",
+   "22 km"
+  ],
+  "elevation": 3780,
+  "url": "https://dolomythsrun.it/"
+ },
+ {
+  "id": "cal27-vut-valmalenco-ultradistance-trail",
+  "title": "VUT – Valmalenco UltraDistance Trail",
+  "date": "2027-07-23",
+  "place": "Chiesa in Valmalenco (SO)",
+  "kind": "trail",
+  "distances": [
+   "90 km",
+   "35 km",
+   "13 km"
+  ],
+  "elevation": 6000,
+  "url": "https://www.ultravalmalenco.com/"
+ },
+ {
+  "id": "cal27-trans-d-havet",
+  "title": "Trans d'Havet",
+  "date": "2027-07-24",
+  "place": "Valdagno (VI)",
+  "kind": "trail",
+  "distances": [
+   "78 km",
+   "42 km",
+   "25 km"
+  ],
+  "elevation": 4912,
+  "url": "https://www.transdhavet.it/"
+ },
+ {
+  "id": "cal27-ultra-trail-panarotta",
+  "title": "Ultra Trail Panarotta",
+  "date": "2027-08-07",
+  "place": "Levico Terme (TN)",
+  "kind": "trail",
+  "distances": [
+   "60 km"
+  ],
+  "elevation": 4100
+ },
+ {
+  "id": "cal27-gran-sasso-trail",
+  "title": "Gran Sasso Trail",
+  "date": "2027-08-07",
+  "place": "Pietracamela (TE)",
+  "kind": "trail",
+  "distances": [
+   "40 km",
+   "21 km",
+   "11 km"
+  ],
+  "elevation": 3100
+ },
+ {
+  "id": "cal27-transpelmo",
+  "title": "Transpelmo",
+  "date": "2027-09-05",
+  "place": "Pécol, Val di Zoldo (BL)",
+  "kind": "trail",
+  "distances": [
+   "19,5 km"
+  ],
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-lessinia-legend-run",
+  "title": "Lessinia Legend Run",
+  "date": "2027-09-12",
+  "place": "Velo Veronese (VR)",
+  "kind": "trail",
+  "distances": [
+   "65 km",
+   "47 km",
+   "30 km",
+   "20 km",
+   "10 km"
+  ],
+  "elevation": 4805,
+  "url": "https://www.lessinialegendrun.it/",
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-tor-des-geants-tor330",
+  "title": "Tor des Géants (TOR330)",
+  "date": "2027-09-12",
+  "place": "Courmayeur (AO)",
+  "kind": "trail",
+  "distances": [
+   "330 km"
+  ],
+  "elevation": 24000,
+  "url": "https://torxtrail.com/tor330-tor-des-geants/"
+ },
+ {
+  "id": "cal27-bologna-marathon-in-trail",
+  "title": "Bologna Marathon in Trail",
+  "date": "2027-09-19",
+  "place": "Bologna",
+  "kind": "trail",
+  "distances": [
+   "43 km",
+   "30 km",
+   "16 km"
+  ],
+  "elevation": 1600,
+  "url": "https://www.bolognamarathon.run/",
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-adamello-ultra-trail",
+  "title": "Adamello Ultra Trail",
+  "date": "2027-09-24",
+  "place": "Vezza d'Oglio (BS)",
+  "kind": "trail",
+  "distances": [
+   "170 km",
+   "100 km",
+   "60 km",
+   "35 km"
+  ],
+  "elevation": 11500,
+  "url": "https://www.adamelloultratrail.it/"
+ },
+ {
+  "id": "cal27-fiemme-ultra-sky",
+  "title": "Fiemme Ultra Sky",
+  "date": "2027-10-02",
+  "place": "Cavalese (TN)",
+  "kind": "trail",
+  "distances": [
+   "120 km",
+   "80 km",
+   "55 km",
+   "30 km"
+  ]
+ },
+ {
+  "id": "cal27-trail-dei-folendari",
+  "title": "Trail dei Folendari",
+  "date": "2027-10-03",
+  "place": "Cerro Veronese (VR)",
+  "kind": "trail",
+  "distances": [
+   "30 km",
+   "20 km",
+   "10 km"
+  ],
+  "url": "https://www.traildeifolendari.it/",
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ },
+ {
+  "id": "cal27-trail-delle-streghe",
+  "title": "Trail delle Streghe",
+  "date": "2027-10-31",
+  "place": "Noli (SV)",
+  "kind": "trail",
+  "distances": [
+   "44 km",
+   "17 km",
+   "9 km"
+  ],
+  "url": "https://traildellestreghe.com/"
+ },
+ {
+  "id": "cal27-trail-del-cinghiale",
+  "title": "Trail del Cinghiale",
+  "date": "2027-11-05",
+  "place": "Palazzuolo sul Senio (FI)",
+  "kind": "trail",
+  "distances": [
+   "100 km",
+   "50 km",
+   "35 km",
+   "20 km",
+   "13 km"
+  ],
+  "elevation": 5720,
+  "url": "https://www.traildelcinghialerace.com/"
+ },
+ {
+  "id": "cal27-maratona-di-ravenna-citta-d-arte",
+  "title": "Maratona di Ravenna Città d'Arte",
+  "date": "2027-11-14",
+  "place": "Ravenna",
+  "kind": "strada",
+  "distances": [
+   "42 km",
+   "21 km",
+   "10 km"
+  ],
+  "url": "https://maratonadiravenna.com/",
+  "notes": "Data 2027 non ancora ufficiale: stimata dall'edizione 2026, controlla sul sito della gara."
+ }
+]

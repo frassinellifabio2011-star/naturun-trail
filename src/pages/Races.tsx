@@ -1,9 +1,10 @@
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, Check, ChevronRight, Clock, Columns3, ExternalLink, MapPin, Pencil, Plus, Trash2, Trophy, Users } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Check, ChevronRight, Clock, Columns3, ExternalLink, MapPin, Pencil, Plus, Trash2, Trophy, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { deleteDoc, newId, setDoc, updateDoc, useCol, useDocument, useGroup } from '../data/store'
 import { RACE_COLUMNS, type Entry, type Race, type RaceStatus } from '../data/types'
-import { dayNum, daysFrom, longDate, month, relDays, today, weekday } from '../lib/dates'
+import { addDays, dayNum, daysFrom, iso, longDate, month, parse, relDays, today, weekday } from '../lib/dates'
+import { Attachments } from '../components/Attachments'
 import { useMe, useNames } from '../lib/session'
 import { Avatar, Comments, Fab, Field, Sheet } from '../components/ui'
 import { Rides, ShareRow, Weather } from '../components/EventExtras'
@@ -96,7 +97,7 @@ export function Races() {
         <Plus />
         {isBoard ? 'Nuova gara' : 'Proponi una gara'}
       </Fab>
-      <RaceSheet id={open} onClose={() => setOpen(undefined)} onEdit={(r) => setForm(r)} />
+      <RaceSheet id={open} onClose={() => setOpen(undefined)} onEdit={(r) => setForm(r)} onReschedule={(r) => (setOpen(undefined), setTimeout(() => setForm(nextYear(r)), 300))} />
       <RaceForm race={form} onClose={() => setForm(undefined)} />
     </div>
   )
@@ -146,13 +147,19 @@ function RaceCard({ race, meId, onOpen }: { race: Race; meId?: string; onOpen: (
   )
 }
 
+/** La stessa gara l'anno dopo: 52 settimane più avanti, così resta nello stesso giorno della settimana */
+const shift = (d?: string) => (d ? iso(addDays(parse(d), 364)) : undefined)
+function nextYear(r: Race): Race {
+  return { ...r, id: '', date: shift(r.date)!, closesAt: shift(r.closesAt), status: 'aperta', source: undefined, createdAt: 0 }
+}
+
 const NEXT: Partial<Record<RaceStatus, { to: RaceStatus; label: string }>> = {
   proposta: { to: 'aperta', label: 'Approva: apri le adesioni' },
   aperta: { to: 'chiusa', label: 'Chiudi: iscrizioni fatte' },
   chiusa: { to: 'conclusa', label: 'Segna come conclusa' },
 }
 
-function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; onEdit: (r: Race) => void }) {
+function RaceSheet({ id, onClose, onEdit, onReschedule }: { id?: string; onClose: () => void; onEdit: (r: Race) => void; onReschedule: (r: Race) => void }) {
   const race = useDocument<Race>('races', id)
   const entries = useCol<Entry>(id ? `races/${id}/entries` : undefined)
   const { me, isBoard } = useMe()
@@ -210,6 +217,7 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
             <ExternalLink /> Sito della gara
           </a>
         )}
+        <Attachments files={r.files} onChange={isBoard ? (files) => updateDoc<Race>('races', r.id, { files: files.length ? files : undefined }) : undefined} />
 
         {/* la mia partecipazione */}
         {canJoin && me && (
@@ -300,6 +308,11 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
             <button className="btn ghost" onClick={() => onEdit(r)}>
               <Pencil /> Modifica
             </button>
+            {r.status !== 'proposta' && (
+              <button className="btn ghost" onClick={() => onReschedule(r)}>
+                <CalendarPlus /> Riprogramma per il {Number(shift(r.date)!.slice(0, 4))}
+              </button>
+            )}
             <button
               className="btn ghost danger"
               onClick={() => {
@@ -323,7 +336,9 @@ function RaceSheet({ id, onClose, onEdit }: { id?: string; onClose: () => void; 
 
 function RaceForm({ race, onClose }: { race?: Race | 'new'; onClose: () => void }) {
   const { me, isBoard } = useMe()
-  const editing = race && race !== 'new' ? race : undefined
+  // una gara senza id è la copia per l'anno dopo ("Riprogramma"): si salva come gara nuova
+  const copy = race && race !== 'new' && !race.id ? race : undefined
+  const editing = race && race !== 'new' && race.id ? race : undefined
   const [f, setF] = useState({ title: '', date: '', time: '', place: '', distances: '', kind: 'strada', url: '', fee: '', elevation: '', closesAt: '', notes: '', status: 'aperta' })
   useEffect(() => {
     if (!race) return
@@ -366,14 +381,17 @@ function RaceForm({ race, onClose }: { race?: Race | 'new'; onClose: () => void 
       notes: f.notes.trim() || undefined,
       status: (isBoard ? f.status : 'proposta') as RaceStatus,
       proposedBy: editing?.proposedBy ?? me.id,
+      files: (editing ?? copy)?.files,
+      source: editing?.source,
       createdAt: editing?.createdAt ?? Date.now(),
     }
     await setDoc('races', data)
     onClose()
   }
   return (
-    <Sheet open={!!race} onClose={onClose} title={editing ? 'Modifica gara' : isBoard ? 'Nuova gara' : 'Proponi una gara'}>
+    <Sheet open={!!race} onClose={onClose} title={copy ? `Riprogramma per il ${copy.date.slice(0, 4)}` : editing ? 'Modifica gara' : isBoard ? 'Nuova gara' : 'Proponi una gara'}>
       <div className="form">
+        {copy && <p className="notice">Stessa gara, stesso giorno della settimana dell'anno dopo. Controlla la data sul sito della gara e salva: la gara di quest'anno resta con i suoi risultati.</p>}
         {!isBoard && !editing && <p className="notice">La tua proposta arriva al direttivo, che decide se aprire le adesioni.</p>}
         <Field label="Nome della gara">
           <input value={f.title} onChange={set('title')} placeholder="es. Trail del Cinghiale" />
@@ -431,7 +449,7 @@ function RaceForm({ race, onClose }: { race?: Race | 'new'; onClose: () => void 
           </Field>
         )}
         <button className="btn big" onClick={save} disabled={!ok}>
-          <Check /> {editing ? 'Salva' : isBoard ? 'Crea la gara' : 'Invia la proposta'}
+          <Check /> {editing ? 'Salva' : copy ? 'Aggiungi al calendario' : isBoard ? 'Crea la gara' : 'Invia la proposta'}
         </button>
       </div>
     </Sheet>

@@ -23,7 +23,34 @@ export default function App() {
     <HashRouter>
       <Shell />
       <ErrorToast />
+      <Splash />
     </HashRouter>
+  )
+}
+
+/**
+ * Schermata d'inizio: lo stemma (lo stesso della schermata di avvio dell'app Android, così
+ * si passa dall'una all'altra senza stacchi) e il logo, per qualche secondo; intanto sotto
+ * l'app si carica.
+ */
+const SPLASH_MS = 2800
+function Splash() {
+  const [phase, setPhase] = useState<'on' | 'out' | 'off'>('on')
+  useEffect(() => {
+    const a = setTimeout(() => setPhase('out'), SPLASH_MS)
+    const b = setTimeout(() => setPhase('off'), SPLASH_MS + 500)
+    return () => {
+      clearTimeout(a)
+      clearTimeout(b)
+    }
+  }, [])
+  if (phase === 'off') return null
+  return (
+    <div className={`splash ${phase === 'out' ? 'out' : ''}`} onClick={() => setPhase('out')} aria-hidden="true">
+      <img src="icon-512.png" alt="" className="splash-badge" />
+      <img src="logo-black.png" alt="" className="splash-logo" />
+      <i className="splash-bar" />
+    </div>
   )
 }
 

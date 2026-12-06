@@ -25,19 +25,28 @@ export async function uploadFile(file: File, by: string, onProgress?: (p: number
     await setDoc(`files/${id}/chunks`, { id: String(i).padStart(3, '0'), data: b64.slice(i * CHUNK, (i + 1) * CHUNK) })
     onProgress?.((i + 1) / n)
   }
-  const meta: FileMeta = { id, name: file.name, size: file.size, type: file.type || 'application/pdf', chunks: n, by, at: Date.now() }
+  const meta: FileMeta = { id, name: file.name, size: file.size, type: file.type || (isGpx(file.name) ? 'application/gpx+xml' : 'application/pdf'), chunks: n, by, at: Date.now() }
   await setDoc('files', meta)
   return meta
 }
 
-/** Ricompone il file e lo apre (o lo scarica, se il telefono non sa aprirlo) */
-export async function openFile(id: string, name: string, download = false) {
+/** Ricompone il file dai pezzi salvati */
+export async function loadBytes(id: string) {
   const chunks = (await fetchCol<{ id: string; data: string }>(`files/${id}/chunks`)).sort((a, b) => a.id.localeCompare(b.id))
   const bin = atob(chunks.map((c) => c.data).join(''))
   const bytes = new Uint8Array(bin.length)
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i)
-  const url = URL.createObjectURL(new Blob([bytes], { type: name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'application/octet-stream' }))
-  if (download) {
+  return bytes
+}
+export const isGpx = (name: string) => name.toLowerCase().endsWith('.gpx')
+
+/** Ricompone il file e lo apre (o lo scarica, se il telefono non sa aprirlo) */
+export async function openFile(id: string, name: string, download = false) {
+  const bytes = await loadBytes(id)
+  const type = name.toLowerCase().endsWith('.pdf') ? 'application/pdf' : isGpx(name) ? 'application/gpx+xml' : 'application/octet-stream'
+  const url = URL.createObjectURL(new Blob([bytes], { type }))
+  // le tracce GPX si scaricano sempre: le apre l'app dell'orologio o delle mappe
+  if (download || isGpx(name)) {
     const a = document.createElement('a')
     a.href = url
     a.download = name

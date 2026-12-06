@@ -174,12 +174,12 @@ service cloud.firestore {
     }
 
     // Allenamenti personalizzati: li assegna l'allenatore, li vede solo l'atleta interessato,
-    // che può solo segnare le sedute fatte e lasciare una nota
+    // che può solo segnare le sedute fatte o saltate e lasciare una nota
     match /assigned/{id} {
       allow read: if coach() || (active() && resource.data.memberId == myMember());
       allow create, delete: if trainer();
       allow update: if trainer() || (active() && resource.data.memberId == myMember()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'feedback', 'updatedAt']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'skipped', 'feedback', 'updatedAt']));
     }
 
     // Statistiche: lettura di tutte le partecipazioni e presenze insieme (solo lettura)
