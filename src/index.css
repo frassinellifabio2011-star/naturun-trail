@@ -3701,3 +3701,96 @@ img.avatar.photo {
     animation: none;
   }
 }
+
+/* --- il giorno della gara (Home) --- */
+.next-session.race-day {
+  padding: 16px 44px 16px 16px;
+  gap: 4px;
+}
+.next-session.race-day small {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.next-session.race-day small svg,
+.next-session.race-day span svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+}
+.next-session.race-day b {
+  font-size: 1.25rem;
+  line-height: 1.15;
+  margin: 2px 0 2px;
+}
+.next-session.race-day span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.next-session.race-day .race-day-result {
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--inverse) 22%, transparent);
+  opacity: 1;
+  font-weight: 700;
+}
+.next-session.race-day .go {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  width: 22px;
+  height: 22px;
+}
+
+/* --- tempo in tre caselle e DNF --- */
+.time-boxes {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.time-boxes label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.time-boxes input {
+  width: 64px;
+  height: 52px;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.time-boxes small {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.time-boxes i {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 1.35rem;
+  line-height: 52px;
+}
+.time-boxes.off {
+  opacity: 0.4;
+}
+.time-err {
+  color: var(--bad);
+  font-weight: 650;
+}
+.dnf-check {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--surface);
+}
+.dnf-check input {
+  width: 22px;
+  height: 22px;
+}
+.my-result.done.dnf svg {
+  color: var(--muted);
+}

@@ -1,7 +1,8 @@
-import { AlertTriangle, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flag, MapPin, Megaphone, SkipForward, Undo2, Vote as VoteIcon } from 'lucide-react'
+import { AlertTriangle, CalendarDays, Check, ChevronRight, Clock, Dumbbell, Flag, MapPin, Ticket, Timer, Megaphone, SkipForward, Undo2, Vote as VoteIcon } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { setDoc, updateDoc, useCol, useDocument, useGroup, useWhere } from '../data/store'
-import type { Assigned, Attendance, Member, MemberPrivate, Poll, Race, Session } from '../data/types'
+import type { Assigned, Attendance, Entry, Member, MemberPrivate, Poll, Race, Session } from '../data/types'
+import { isDnf } from '../lib/stats'
 import { longDate, relDays, today } from '../lib/dates'
 import { useSessions } from '../lib/sessions'
 import { useMe } from '../lib/session'
@@ -48,6 +49,8 @@ export function Home() {
       )}
       {isBoard && <BoardAlerts proposals={proposals.length} />}
       <PushInvite />
+
+      <RaceDay races={races} />
 
       <NextWorkout />
 
@@ -239,6 +242,49 @@ function NextGroup({ sessions }: { sessions: Session[] }) {
           </button>
         </div>
       )}
+    </>
+  )
+}
+
+/** Il giorno della gara, in cima alla Home: la tua gara di oggi. Si tocca e si apre la sua scheda (anche per il tempo) */
+function RaceDay({ races }: { races: Race[] }) {
+  const { me } = useMe()
+  const entries = useGroup<Entry>('entries')
+  const t = today()
+  const mine = new Map(entries.filter((e) => e.id === me?.id).map((e) => [e.parentId, e]))
+  const list = races.filter((r) => r.date === t && r.status !== 'proposta' && mine.has(r.id)).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''))
+  if (!list.length) return null
+  return (
+    <>
+      {list.map((r) => {
+        const e = mine.get(r.id)!
+        const dist = e.distance ?? (r.distances.length === 1 ? r.distances[0] : undefined)
+        return (
+          <div className="next-session race-day" key={r.id}>
+            <Link to={`/gare?gara=${encodeURIComponent(r.id)}`} className="next-session-link" aria-label={`Apri la gara ${r.title}`} />
+            <small>
+              <Flag /> Oggi gareggi
+            </small>
+            <b>{r.title}</b>
+            <span>
+              <Clock /> {r.time ? `Partenza alle ${r.time}` : 'Oggi'}
+              {dist ? ` · ${dist}` : ''}
+            </span>
+            <span>
+              <MapPin /> {r.place}
+            </span>
+            {e.bib && (
+              <span>
+                <Ticket /> Pettorale {e.bib}
+              </span>
+            )}
+            <span className="race-day-result">
+              <Timer /> {!e.result ? 'Dopo la gara tocca qui e inserisci il tuo tempo' : isDnf(e.result) ? 'Ritirato (DNF)' : `Il tuo tempo: ${e.result}`}
+            </span>
+            <ChevronRight className="go" />
+          </div>
+        )
+      })}
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { resultText } from '../lib/stats'
 import { useNavigate } from 'react-router-dom'
 import { useCol, useGroup, useWhere } from '../data/store'
 import type { Assigned, Attendance, Entry, Race, Session } from '../data/types'
@@ -49,7 +50,7 @@ export function MyCalendar({
   for (const r of races) {
     const e = entries.get(r.id)
     if (!e || r.status === 'proposta') continue
-    const bits = [e.distance, e.registered ? 'iscritto' : 'iscrizione da fare', e.bib && `pettorale ${e.bib}`, e.result && `tempo ${e.result}`]
+    const bits = [e.distance, e.registered ? 'iscritto' : 'iscrizione da fare', e.bib && `pettorale ${e.bib}`, resultText(e.result)]
     events.push({ id: `r|${r.id}`, date: r.date, label: r.title, sub: bits.filter(Boolean).join(' · '), tone: e.registered ? 'iscritti' : 'aperta' })
   }
   // id unici per React: più sedute della stessa scheda nello stesso giorno

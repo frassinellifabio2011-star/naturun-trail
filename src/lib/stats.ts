@@ -7,6 +7,11 @@ export function km(label?: string) {
   const m = label?.match(/(\d+(?:[.,]\d+)?)\s*k/i) ?? label?.match(/^\s*(\d+(?:[.,]\d+)?)\s*$/)
   return m ? Number(m[1].replace(',', '.')) : undefined
 }
+/** "DNF": gara iniziata ma non finita (si salva al posto del tempo) */
+export const isDnf = (t?: string) => t?.trim().toUpperCase() === 'DNF'
+/** Il tempo come si legge nelle liste: "tempo 1:42:10" oppure "ritirato (DNF)" */
+export const resultText = (t?: string) => (!t ? undefined : isDnf(t) ? 'ritirato (DNF)' : `tempo ${t}`)
+
 /** "1:42:10" o "42:10" → secondi */
 export function seconds(t?: string) {
   if (!t) return undefined
@@ -59,7 +64,7 @@ export function runs(races: Race[], entries: (Entry & { parentId: string })[], p
     const race = byId.get(e.parentId)
     if (!race || !(race.status === 'conclusa' || race.date < today()) || race.status === 'proposta') continue
     if (!inPeriod(race.date, period)) continue
-    out.push({ race, entry: e, km: km(e.distance ?? race.distances[0]), sec: seconds(e.result), dplus: e.elevation ?? race.elevation })
+    out.push({ race, entry: e, km: isDnf(e.result) ? undefined : km(e.distance ?? race.distances[0]), sec: seconds(e.result), dplus: isDnf(e.result) ? undefined : e.elevation ?? race.elevation })
   }
   return out.sort((a, b) => b.race.date.localeCompare(a.race.date))
 }

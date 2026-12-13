@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, CalendarPlus, Check, ChevronRight, Clock, Columns3, ExternalLink, MapPin, Pencil, Plus, Trash2, Trophy, Users } from 'lucide-react'
+import { CalendarDays, CalendarPlus, Check, ChevronRight, Clock, Columns3, ExternalLink, Flag, MapPin, Pencil, Plus, Trash2, Trophy, Users } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { deleteDoc, newId, setDoc, updateDoc, useCol, useDocument, useGroup } from '../data/store'
 import { RACE_COLUMNS, type Entry, type Race, type RaceStatus } from '../data/types'
@@ -10,6 +10,7 @@ import { Avatar, Comments, Fab, Field, Sheet } from '../components/ui'
 import { Rides, ShareRow, Weather } from '../components/EventExtras'
 import { RaceAdmin } from '../components/RaceAdmin'
 import { MonthCalendar } from '../components/MonthCalendar'
+import { isDnf, resultText } from '../lib/stats'
 
 export function Races() {
   const races = useCol<Race>('races')
@@ -247,7 +248,8 @@ function RaceSheet({ id, onClose, onEdit, onReschedule }: { id?: string; onClose
         )}
 
         {/* il mio tempo, a gara fatta */}
-        {me && (r.status === 'conclusa' || (past && r.status !== 'proposta')) && <MyResult race={r} entry={mine} memberId={me.id} />}
+        {/* anche il giorno stesso della gara, per chi partecipa: il tempo si scrive appena arrivati */}
+        {me && (r.status === 'conclusa' || (r.status !== 'proposta' && (past || (daysFrom(r.date) === 0 && !!mine)))) && <MyResult race={r} entry={mine} memberId={me.id} />}
 
         {/* chi partecipa */}
         <h3>
@@ -261,7 +263,7 @@ function RaceSheet({ id, onClose, onEdit, onReschedule }: { id?: string; onClose
               <span className="entry-main">
                 <b>{name(e.id)}</b>
                 <small>
-                  {[e.distance, e.bib && `pettorale ${e.bib}`, e.result && `tempo ${e.result}`, e.position && `${e.position}°`, e.elevation && `D+ ${e.elevation} m`].filter(Boolean).join(' · ') || '—'}
+                  {[e.distance, e.bib && `pettorale ${e.bib}`, resultText(e.result), e.position && `${e.position}°`, e.elevation && `D+ ${e.elevation} m`].filter(Boolean).join(' · ') || '—'}
                 </small>
               </span>
               {isBoard && r.status !== 'proposta' && (
@@ -275,9 +277,9 @@ function RaceSheet({ id, onClose, onEdit, onReschedule }: { id?: string; onClose
                   <button
                     className="flag"
                     onClick={() => {
-                      const v = prompt(r.status === 'conclusa' || past ? `Tempo di ${name(e.id)} (es. 1:42:10)` : `Pettorale di ${name(e.id)}`, (past ? e.result : e.bib) ?? '')
+                      const v = prompt(r.status === 'conclusa' || past ? `Tempo di ${name(e.id)} (es. 1:42:10, oppure DNF se non ha finito)` : `Pettorale di ${name(e.id)}`, (past ? e.result : e.bib) ?? '')
                       if (v == null) return
-                      updateDoc<Entry>(path, e.id, past ? { result: v.trim() || undefined } : { bib: v.trim() || undefined })
+                      updateDoc<Entry>(path, e.id, past ? { result: (isDnf(v) ? 'DNF' : v.trim()) || undefined } : { bib: v.trim() || undefined })
                     }}
                   >
                     {past ? 'tempo' : 'pett.'}
@@ -456,35 +458,60 @@ function RaceForm({ race, onClose }: { race?: Race | 'new'; onClose: () => void 
   )
 }
 
-/** Ognuno scrive il proprio tempo (e la posizione) a gara fatta */
+/** "1:42:10" → { h: "1", m: "42", s: "10" }; "42:10" → { h: "", m: "42", s: "10" } */
+function splitTime(t?: string) {
+  const p = !t || isDnf(t) ? [] : t.split(':')
+  return p.length === 3 ? { h: p[0], m: p[1], s: p[2] } : p.length === 2 ? { h: '', m: p[0], s: p[1] } : { h: '', m: '', s: '' }
+}
+const digits = (v: string, n: number) => v.replace(/\D/g, '').slice(0, n)
+
+/**
+ * Ognuno scrive il proprio tempo (e la posizione) a gara fatta.
+ * Ore, minuti e secondi in tre caselle: sul telefono basta la tastiera dei numeri, senza i due punti.
+ */
 function MyResult({ race, entry, memberId }: { race: Race; entry?: Entry; memberId: string }) {
   const path = `races/${race.id}/entries`
-  const [time, setTime] = useState(entry?.result ?? '')
+  const [t, setT] = useState(() => splitTime(entry?.result))
+  const [dnf, setDnf] = useState(isDnf(entry?.result))
   const [pos, setPos] = useState(entry?.position ?? '')
   const [dist, setDist] = useState(entry?.distance ?? race.distances[0] ?? '')
   const [dplus, setDplus] = useState(String(entry?.elevation ?? race.elevation ?? ''))
   const [edit, setEdit] = useState(!entry?.result)
+  const mRef = useRef<HTMLInputElement>(null)
+  const sRef = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    setTime(entry?.result ?? '')
+    setT(splitTime(entry?.result))
+    setDnf(isDnf(entry?.result))
     setPos(entry?.position ?? '')
     setEdit(!entry?.result)
   }, [entry?.result, entry?.position])
-  const valid = /^\d{1,2}(:\d{2}){1,2}$/.test(time.trim())
+  const h = Number(t.h || 0),
+    m = Number(t.m || 0),
+    s = Number(t.s || 0)
+  const timeOk = (t.m !== '' || t.h !== '') && m < 60 && s < 60 && h * 3600 + m * 60 + s > 0
+  const valid = dnf || timeOk
+  const result = dnf ? 'DNF' : h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`
   const save = async () => {
     if (!valid) return
-    const data = { result: time.trim(), position: pos.trim() || undefined, distance: dist || undefined, elevation: Number(dplus) || undefined, at: Date.now() }
+    const data = { result, position: dnf ? undefined : pos.trim() || undefined, distance: dist || undefined, elevation: Number(dplus) || undefined, at: Date.now() }
     if (entry) await updateDoc<Entry>(path, memberId, data)
     else await setDoc<Entry>(path, { id: memberId, ...data })
     setEdit(false)
   }
+  // scritte 2 cifre, si passa da sola alla casella dopo
+  const part = (k: 'h' | 'm' | 's', next?: React.RefObject<HTMLInputElement | null>) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    const v = digits(e.target.value, 2)
+    setT((x) => ({ ...x, [k]: v }))
+    if (v.length === 2) next?.current?.focus()
+  }
   if (!entry && !edit) return null
   if (!edit && entry?.result)
     return (
-      <div className="my-result done">
-        <Trophy />
+      <div className={`my-result done ${isDnf(entry.result) ? 'dnf' : ''}`}>
+        {isDnf(entry.result) ? <Flag /> : <Trophy />}
         <span>
-          <b>Il tuo tempo: {entry.result}</b>
-          <small>{[entry.distance, (entry.elevation ?? race.elevation) && `D+ ${entry.elevation ?? race.elevation} m`, entry.position && `${entry.position}° posto`].filter(Boolean).join(' · ')}</small>
+          <b>{isDnf(entry.result) ? 'Ritirato (DNF)' : `Il tuo tempo: ${entry.result}`}</b>
+          <small>{[entry.distance, !isDnf(entry.result) && (entry.elevation ?? race.elevation) && `D+ ${entry.elevation ?? race.elevation} m`, entry.position && `${entry.position}° posto`].filter(Boolean).join(' · ')}</small>
         </span>
         <button className="link" onClick={() => setEdit(true)}>
           Modifica
@@ -494,15 +521,35 @@ function MyResult({ race, entry, memberId }: { race: Race; entry?: Entry; member
   return (
     <div className="my-result">
       <b>{entry ? 'Com’è andata? Inserisci il tuo tempo' : 'Hai corso anche tu? Aggiungi il tuo tempo'}</b>
-      <div className="two">
-        <Field label="Tempo" hint="ore:minuti:secondi, es. 1:42:10">
-          <input value={time} onChange={(e) => setTime(e.target.value)} placeholder="1:42:10" inputMode="numeric" />
-        </Field>
-        <Field label="Posizione" hint="facoltativa">
-          <input value={pos} onChange={(e) => setPos(e.target.value.replace(/\D/g, ''))} placeholder="es. 154" inputMode="numeric" />
-        </Field>
+      <div className={`time-boxes ${dnf ? 'off' : ''}`} role="group" aria-label="Tempo">
+        <label>
+          <input value={t.h} onChange={part('h', mRef)} placeholder="0" inputMode="numeric" disabled={dnf} aria-label="Ore" />
+          <small>ore</small>
+        </label>
+        <i aria-hidden="true">:</i>
+        <label>
+          <input ref={mRef} value={t.m} onChange={part('m', sRef)} placeholder="00" inputMode="numeric" disabled={dnf} aria-label="Minuti" />
+          <small>minuti</small>
+        </label>
+        <i aria-hidden="true">:</i>
+        <label>
+          <input ref={sRef} value={t.s} onChange={part('s')} placeholder="00" inputMode="numeric" disabled={dnf} aria-label="Secondi" />
+          <small>secondi</small>
+        </label>
       </div>
+      {!dnf && (t.m !== '' || t.s !== '') && (m >= 60 || s >= 60) && <small className="time-err">Minuti e secondi arrivano al massimo a 59.</small>}
+      <label className="check-item dnf-check">
+        <input type="checkbox" checked={dnf} onChange={(e) => setDnf(e.target.checked)} />
+        <span>
+          <b>DNF</b> · non ho finito la gara
+        </span>
+      </label>
       <div className="two">
+        {!dnf && (
+          <Field label="Posizione" hint="facoltativa">
+            <input value={pos} onChange={(e) => setPos(e.target.value.replace(/\D/g, ''))} placeholder="es. 154" inputMode="numeric" />
+          </Field>
+        )}
         {race.distances.length > 1 && (
           <Field label="Distanza">
             <select value={dist} onChange={(e) => setDist(e.target.value)}>
@@ -512,12 +559,14 @@ function MyResult({ race, entry, memberId }: { race: Race; entry?: Entry; member
             </select>
           </Field>
         )}
-        <Field label="Dislivello+" hint="metri del tuo percorso">
-          <input value={dplus} onChange={(e) => setDplus(e.target.value.replace(/\D/g, ''))} placeholder="es. 850" inputMode="numeric" />
-        </Field>
+        {!dnf && (
+          <Field label="Dislivello+" hint="metri del tuo percorso">
+            <input value={dplus} onChange={(e) => setDplus(e.target.value.replace(/\D/g, ''))} placeholder="es. 850" inputMode="numeric" />
+          </Field>
+        )}
       </div>
       <button className="btn" onClick={save} disabled={!valid}>
-        <Check /> Salva il tempo
+        <Check /> {dnf ? 'Salva: non ho finito' : 'Salva il tempo'}
       </button>
     </div>
   )
