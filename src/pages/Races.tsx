@@ -266,7 +266,8 @@ function RaceSheet({ id, onClose, onEdit, onReschedule }: { id?: string; onClose
                   {[e.distance, e.bib && `pettorale ${e.bib}`, resultText(e.result), e.position && `${e.position}°`, e.elevation && `D+ ${e.elevation} m`].filter(Boolean).join(' · ') || '—'}
                 </small>
               </span>
-              {isBoard && r.status !== 'proposta' && (
+              {/* a gara finita le caselle non servono più: restano solo i risultati */}
+              {isBoard && r.status !== 'proposta' && r.status !== 'conclusa' && !past && (
                 <span className="entry-flags">
                   <button className={`flag ${e.registered ? 'on' : ''}`} onClick={() => toggleRegistered(e)}>
                     iscritto
@@ -277,24 +278,19 @@ function RaceSheet({ id, onClose, onEdit, onReschedule }: { id?: string; onClose
                   <button
                     className="flag"
                     onClick={() => {
-                      const v = prompt(r.status === 'conclusa' || past ? `Tempo di ${name(e.id)} (es. 1:42:10, oppure DNF se non ha finito)` : `Pettorale di ${name(e.id)}`, (past ? e.result : e.bib) ?? '')
+                      const v = prompt(`Pettorale di ${name(e.id)}`, e.bib ?? '')
                       if (v == null) return
-                      updateDoc<Entry>(path, e.id, past ? { result: (isDnf(v) ? 'DNF' : v.trim()) || undefined } : { bib: v.trim() || undefined })
+                      updateDoc<Entry>(path, e.id, { bib: v.trim() || undefined })
                     }}
                   >
-                    {past ? 'tempo' : 'pett.'}
+                    pett.
                   </button>
                 </span>
               )}
-              {!isBoard && e.registered && <span className="tag on">iscritto</span>}
+              {!isBoard && e.registered && r.status !== 'conclusa' && !past && <span className="tag on">iscritto</span>}
             </li>
           ))}
         </ul>
-        {isBoard && r.status === 'conclusa' && entries.some((e) => e.result) && (
-          <p className="muted small">
-            <Trophy /> Ognuno inserisce il proprio tempo; con "tempo" puoi correggerlo o inserirlo per chi non usa l'app.
-          </p>
-        )}
 
         {r.status !== 'conclusa' && !past && <Rides path={`races/${r.id}/rides`} />}
         {isBoard && r.status !== 'proposta' && entries.length > 0 && <RaceAdmin race={r} entries={entries} />}
