@@ -4,7 +4,7 @@ import { deleteDoc, newId, setDoc, updateDoc, useCol, useWhere } from '../data/s
 import type { Assigned, Member, Plan, Session } from '../data/types'
 import { MyCalendar } from './MyCalendar'
 import { longDate, relDays, timeAgo, today } from '../lib/dates'
-import { sessionsOf, totalSessions } from '../lib/plans'
+import { altLabel, changesText, markSession, sessionsOf, shortDay, stateOf, totalSessions } from '../lib/plans'
 import { useMe, useNames } from '../lib/session'
 import { Avatar, Empty, Fab, Field, Sheet } from './ui'
 import { PlanEditor, type PlanDraft } from './PlanEditor'
@@ -84,6 +84,7 @@ export function PersonalTab({ onOpenSession, initialOpen, initialFocus }: { onOp
                 <b>{a.title}</b>
                 <small>
                   {a.weeks.length} settimane · {total(a)} sedute · da {name(a.by)}
+                  {changesText(a) && ` · ${changesText(a)}`}
                   {a.feedback ? ' · c’è una nota' : ''}
                 </small>
                 <span className="progress">
@@ -116,21 +117,24 @@ function AssignedSheet({ a, open, focus, onClose, onEdit }: { a?: Assigned; open
   if (!x) return null
   const mineToTick = x.memberId === me?.id || isTrainer
   const done = new Set(x.done ?? [])
-  const skipped = new Set(x.skipped ?? [])
-  // spuntata = fatta (e non più saltata); tolta la spunta torna da fare
-  const toggle = (key: string) => {
-    const next = new Set(done)
-    if (next.has(key)) next.delete(key)
-    else next.add(key)
-    updateDoc<Assigned>('assigned', x.id, { done: [...next], ...(skipped.has(key) ? { skipped: [...skipped].filter((k) => k !== key) } : {}), updatedAt: Date.now() })
-  }
+  const isMine = x.memberId === me?.id
   return (
     <Sheet open={open} onClose={onClose} title={x.title} wide>
       <div className="race-detail">
         <p className="lead">
           <UserRound /> Per {name(x.memberId)} · da {name(x.by)}, {timeAgo(x.at)}
         </p>
-        <PlanView key={`${x.id}-${focus ?? ''}`} plan={x} done={done} skipped={skipped} focus={focus} canTick={mineToTick} onToggle={toggle} />
+        {!isMine && <Changes a={x} />}
+        <PlanView
+          key={`${x.id}-${focus ?? ''}`}
+          plan={x}
+          done={done}
+          marks={x}
+          focus={focus}
+          canTick={mineToTick}
+          own={isMine}
+          onMark={(key, state, alt) => updateDoc<Assigned>('assigned', x.id, markSession(x, key, state, alt))}
+        />
         <h3>
           <MessageSquare /> Nota per l'allenatore
         </h3>
@@ -164,6 +168,33 @@ function AssignedSheet({ a, open, focus, onClose, onEdit }: { a?: Assigned; open
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** Per l'allenatore: le sedute che l'atleta ha saltato o sostituito, dalla più recente */
+function Changes({ a }: { a: Assigned }) {
+  const list = sessionsOf(a)
+    .filter((s) => ['altro', 'saltata'].includes(stateOf(a, s.key) ?? ''))
+    .reverse()
+  if (!list.length) return null
+  return (
+    <section className="plan-changes">
+      <h3>Cosa è cambiato: {changesText(a)}</h3>
+      <ul>
+        {list.map((s) => {
+          const alt = stateOf(a, s.key) === 'altro' ? a.alt?.[s.key] : undefined
+          return (
+            <li key={s.key}>
+              <b>{alt ? `Ha fatto altro: ${altLabel(alt.kind)}` : 'Saltato'}</b>
+              {alt?.note && <p>{alt.note}</p>}
+              <small>
+                {s.date ? shortDay(s.date) : `Settimana ${s.wi + 1}`} · {alt ? 'invece di' : 'era'}: {s.text}
+              </small>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }
 
@@ -233,7 +264,7 @@ function Upcoming({ list, onOpen }: { list: Assigned[]; onOpen: (id: string) => 
   const next = useMemo(
     () =>
       list
-        .flatMap((a) => sessionsOf(a).filter((s) => s.date && s.date >= t && !(a.done ?? []).includes(s.key) && !(a.skipped ?? []).includes(s.key)).map((s) => ({ ...s, a })))
+        .flatMap((a) => sessionsOf(a).filter((s) => s.date && s.date >= t && !stateOf(a, s.key)).map((s) => ({ ...s, a })))
         .sort((x, y) => x.date!.localeCompare(y.date!))
         .slice(0, 3),
     [list, t],

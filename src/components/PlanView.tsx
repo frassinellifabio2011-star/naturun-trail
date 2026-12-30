@@ -1,11 +1,16 @@
-import { CalendarDays, Flag, ListChecks, Target } from "lucide-react";
+import { CalendarDays, Ellipsis, Flag, ListChecks, Repeat2, SkipForward, Target, Undo2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useDocument } from "../data/store";
-import type { Attachment, PlanWeek, Race } from "../data/types";
+import type { AltKind, Assigned, Attachment, PlanWeek, Race } from "../data/types";
 import { longDate, relDays, today } from "../lib/dates";
 import {
+  ALT_KINDS,
+  altLabel,
+  changesText,
   sessionsOf,
   shortDay,
+  stateOf,
+  type SessionState,
   totalSessions,
   weekMonday,
   weekRange,
@@ -24,9 +29,10 @@ export function PlanView({
   plan,
   done,
   canTick,
-  onToggle,
+  onMark,
   preview,
-  skipped,
+  marks,
+  own,
   focus,
 }: {
   plan: {
@@ -39,9 +45,10 @@ export function PlanView({
   };
   done: Set<string>;
   canTick: boolean;
-  onToggle: (key: string) => void;
+  onMark?: (key: string, state: SessionState, alt?: { kind: AltKind; note?: string }) => void;
   preview?: boolean; // modello dell'allenatore: niente spunte né avanzamento
-  skipped?: Set<string>; // sedute saltate
+  marks?: Pick<Assigned, "done" | "skipped" | "alt">; // sedute fatte, saltate o sostituite
+  own?: boolean; // è la mia scheda: i tasti della prossima seduta sono già aperti
   focus?: string; // seduta da mostrare subito (es. aperta dalla schermata Oggi)
 }) {
   const race = useDocument<Race>("races", plan.raceId);
@@ -57,9 +64,12 @@ export function PlanView({
           t < weekMonday(plan.start!, wi + 1),
       )
     : -1;
-  const next = all.find(
-    (s) => s.date && s.date >= t && !done.has(s.key) && !skipped?.has(s.key),
-  );
+  const state = (key: string) => (marks ? stateOf(marks, key) : undefined);
+  const next = all.find((s) => s.date && s.date >= t && !state(s.key));
+  const changes = marks ? changesText({ ...marks, weeks: plan.weeks }) : "";
+  // seduta con i tasti aperti: quella toccata, altrimenti la prima ancora da fare
+  const [picked, setPicked] = useState<string | null | undefined>(focus);
+  const openKey = picked !== undefined ? picked : own ? all.find((s) => !state(s.key))?.key : undefined;
 
   // dal calendario alla seduta nella vista per settimane
   useEffect(() => {
@@ -101,7 +111,7 @@ export function PlanView({
             <i style={{ width: `${pct}%` }} />
           </span>
           <small>
-            {done.size} di {totalSessions(plan)} sedute fatte ({pct}%)
+            {done.size} di {totalSessions(plan)} sedute fatte ({pct}%){changes && ` · ${changes}`}
           </small>
         </div>
       )}
@@ -140,8 +150,8 @@ export function PlanView({
               id: s.key,
               date: s.date!,
               label: s.text,
-              sub: `Settimana ${s.wi + 1}${done.has(s.key) ? " · fatta" : skipped?.has(s.key) ? " · saltata" : ""}`,
-              tone: done.has(s.key) ? "fatta" : "seduta",
+              sub: `Settimana ${s.wi + 1}${state(s.key) === "altro" ? ` · fatto altro: ${altLabel(marks!.alt![s.key].kind)}` : state(s.key) ? ` · ${state(s.key)}` : ""}`,
+              tone: ["fatta", "altro"].includes(state(s.key) ?? "") ? "fatta" : "seduta",
             }))}
           legend={[
             { tone: "seduta", label: "Da fare" },
@@ -150,6 +160,7 @@ export function PlanView({
           onPick={(key) => {
             setView("settimane");
             setFlash(key);
+            setPicked(key);
           }}
           empty="Nessuna seduta in questo mese."
         />
@@ -176,48 +187,141 @@ export function PlanView({
                 </small>
               </h3>
               {label && <p className="week-note">{label}</p>}
-              {items.map((s) => (
-                <label
-                  key={s.key}
-                  id={`s-${s.key}`}
-                  className={`check-item ${s.date === t ? "today" : ""} ${flash === s.key ? "flash" : ""}`}
-                >
-                  {!preview && (
-                    <input
-                      type="checkbox"
-                      checked={done.has(s.key)}
-                      disabled={!canTick}
-                      onChange={() => onToggle(s.key)}
-                    />
-                  )}
-                  {s.date ? (
-                    <b className="when">
-                      {s.date === t ? "Oggi" : shortDay(s.date)}
-                    </b>
-                  ) : s.day != null ? (
-                    <b className="when">
-                      {["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"][s.day]}
-                    </b>
-                  ) : null}
-                  <span
-                    className={
-                      done.has(s.key)
-                        ? "done"
-                        : skipped?.has(s.key)
-                          ? "skipped"
-                          : ""
-                    }
+              {items.map((s) => {
+                const st = state(s.key);
+                const alt = st === "altro" ? marks?.alt?.[s.key] : undefined;
+                const opened = canTick && openKey === s.key;
+                return (
+                  <div
+                    key={s.key}
+                    id={`s-${s.key}`}
+                    className={`plan-row ${s.date === t ? "today" : ""} ${flash === s.key ? "flash" : ""}`}
                   >
-                    {s.text}
-                    {!done.has(s.key) && skipped?.has(s.key) && (
-                      <i className="skip-tag">saltata</i>
+                    <div className="plan-row-head">
+                      <label className="check-item">
+                        {!preview && (
+                          <input
+                            type="checkbox"
+                            checked={done.has(s.key)}
+                            disabled={!canTick}
+                            onChange={() => onMark?.(s.key, st === "fatta" ? undefined : "fatta")}
+                          />
+                        )}
+                        {s.date ? (
+                          <b className="when">
+                            {s.date === t ? "Oggi" : shortDay(s.date)}
+                          </b>
+                        ) : s.day != null ? (
+                          <b className="when">
+                            {["Lun", "Mar", "Mer", "Gio", "Ven", "Sab", "Dom"][s.day]}
+                          </b>
+                        ) : null}
+                        <span className={st === "fatta" ? "done" : st ? "skipped" : ""}>
+                          {s.text}
+                          {st === "saltata" && <i className="skip-tag">saltata</i>}
+                        </span>
+                      </label>
+                      {canTick && !preview && (
+                        <button
+                          className="icon-btn plan-more"
+                          aria-label={`Altre scelte per ${s.text}`}
+                          aria-expanded={opened}
+                          onClick={() => setPicked(opened ? null : s.key)}
+                        >
+                          <Ellipsis />
+                        </button>
+                      )}
+                    </div>
+                    {alt && (
+                      <p className="alt-done">
+                        <Repeat2 />
+                        <span>
+                          <b>Fatto altro: {altLabel(alt.kind)}</b>
+                          {alt.note}
+                        </span>
+                      </p>
                     )}
-                  </span>
-                </label>
-              ))}
+                    {opened && (
+                      <RowActions
+                        key={`${s.key}-${st ?? ""}`}
+                        state={st}
+                        alt={alt}
+                        onMark={(next, a) => {
+                          onMark?.(s.key, next, a);
+                          setPicked(next ? undefined : s.key);
+                        }}
+                      />
+                    )}
+                  </div>
+                );
+              })}
             </section>
           );
         })
+      )}
+    </div>
+  );
+}
+
+/** I tasti sotto una seduta: salta, oppure racconta cosa hai fatto al suo posto */
+function RowActions({
+  state,
+  alt,
+  onMark,
+}: {
+  state: SessionState;
+  alt?: { kind: AltKind; note?: string };
+  onMark: (state: SessionState, alt?: { kind: AltKind; note?: string }) => void;
+}) {
+  const [form, setForm] = useState(false);
+  const [kind, setKind] = useState<AltKind | undefined>(alt?.kind);
+  const [note, setNote] = useState(alt?.note ?? "");
+  if (form)
+    return (
+      <div className="alt-form">
+        <b>Cosa hai fatto al suo posto?</b>
+        <div className="chips-pick wrap" role="group" aria-label="Allenamento alternativo">
+          {ALT_KINDS.map((k) => (
+            <button key={k.id} type="button" className={kind === k.id ? "on" : ""} aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>
+              {k.label}
+            </button>
+          ))}
+        </div>
+        <textarea
+          rows={2}
+          value={note}
+          maxLength={500}
+          onChange={(e) => setNote(e.target.value)}
+          className="note-box"
+          aria-label="Nota per l’allenatore"
+          placeholder="Nota per l’allenatore (facoltativa): es. 1 ora di bici, facile"
+        />
+        <div className="plan-row-actions">
+          <button className="btn small ghost" onClick={() => setForm(false)}>
+            Annulla
+          </button>
+          <button className="btn small" disabled={!kind} onClick={() => kind && onMark("altro", { kind, note })}>
+            Salva
+          </button>
+        </div>
+      </div>
+    );
+  return (
+    <div className="plan-row-actions">
+      {state && (
+        <button className="btn small ghost" onClick={() => onMark(undefined)}>
+          <Undo2 /> Rimetti da fare
+        </button>
+      )}
+      {!state && (
+        <button className="btn small ghost" onClick={() => onMark("saltata")}>
+          <SkipForward /> Salta allenamento
+        </button>
+      )}
+      {state !== "fatta" && (
+        <button className="btn small ghost" onClick={() => setForm(true)}>
+          <Repeat2 /> {state === "altro" ? "Modifica" : "Ho fatto altro"}
+        </button>
       )}
     </div>
   );

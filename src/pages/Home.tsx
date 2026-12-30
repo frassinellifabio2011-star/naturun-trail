@@ -11,7 +11,7 @@ import { PushInvite } from '../components/PushSettings'
 import { MyCalendar } from '../components/MyCalendar'
 import { isClosed, markNewsSeen, NewsList, PollCard } from './Club'
 import { useEffect, useMemo, useState } from 'react'
-import { sessionsOf, totalSessions } from '../lib/plans'
+import { markSession, sessionsOf, stateOf, totalSessions } from '../lib/plans'
 
 /** "Oggi": prossimo allenamento, gare in arrivo e cose da fare */
 export function Home() {
@@ -97,9 +97,7 @@ function NextWorkout() {
     const cands = mine
       .map((a) => {
         const all = sessionsOf(a)
-        const done = new Set(a.done ?? [])
-        const skipped = new Set(a.skipped ?? [])
-        const s = all.find((x) => !done.has(x.key) && !skipped.has(x.key))
+        const s = all.find((x) => !stateOf(a, x.key))
         const n = all.findIndex((x) => x.key === s?.key) + 1
         return s ? { a, s, n, tot: totalSessions(a) } : undefined
       })
@@ -120,18 +118,15 @@ function NextWorkout() {
   // Fatto: conta come seduta fatta. Salta: passa alla prossima senza contarla.
   const mark = async (skip: boolean) => {
     if (!next) return
-    const field = skip ? 'skipped' : 'done'
-    const list = [...new Set([...(next.a[field] ?? []), next.s.key])]
     navigator.vibrate?.(skip ? 10 : 20)
     setUndo({ id: next.a.id, key: next.s.key, text: next.s.text, skip })
-    await updateDoc<Assigned>('assigned', next.a.id, { [field]: list, updatedAt: Date.now() })
+    await updateDoc<Assigned>('assigned', next.a.id, markSession(next.a, next.s.key, skip ? 'saltata' : 'fatta'))
   }
   const undoLast = async () => {
     if (!undo) return
     const a = mine.find((x) => x.id === undo.id)
     setUndo(undefined)
-    const field = undo.skip ? 'skipped' : 'done'
-    if (a) await updateDoc<Assigned>('assigned', a.id, { [field]: (a[field] ?? []).filter((k) => k !== undo.key), updatedAt: Date.now() })
+    if (a) await updateDoc<Assigned>('assigned', a.id, markSession(a, undo.key, undefined))
   }
   // tocchi l'allenamento: si apre la tua scheda proprio su questa seduta
   const openPlan = () => next && nav(`/allenamenti?scheda=${next.a.id}&s=${next.s.key}`)

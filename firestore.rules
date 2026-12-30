@@ -179,7 +179,7 @@ service cloud.firestore {
       allow read: if coach() || (active() && resource.data.memberId == myMember());
       allow create, delete: if trainer();
       allow update: if trainer() || (active() && resource.data.memberId == myMember()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'skipped', 'feedback', 'updatedAt']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['done', 'skipped', 'alt', 'feedback', 'updatedAt']));
     }
 
     // Statistiche: lettura di tutte le partecipazioni e presenze insieme (solo lettura)

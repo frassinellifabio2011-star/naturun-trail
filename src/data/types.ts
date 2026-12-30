@@ -229,6 +229,14 @@ export interface PlanProgress {
   at: number
 }
 
+export type AltKind = 'trail' | 'forza' | 'bici' | 'nuoto' | 'stretching' | 'altro'
+/** Quello che l'atleta ha fatto al posto della seduta dell'allenatore */
+export interface AltWorkout {
+  kind: AltKind
+  note?: string
+  at: number
+}
+
 /** Allenamento personalizzato assegnato dall'allenatore a un atleta (assigned/{id}) */
 export interface Assigned {
   id: string
@@ -243,6 +251,7 @@ export interface Assigned {
   at: number
   done?: string[] // sedute fatte, "settimana-seduta"
   skipped?: string[] // sedute saltate (non contano come fatte)
+  alt?: Record<string, AltWorkout> // sedute sostituite: al loro posto l'atleta ha fatto altro
   files?: Attachment[]
   feedback?: string // nota dell'atleta per l'allenatore
   updatedAt?: number

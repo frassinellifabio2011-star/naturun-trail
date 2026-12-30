@@ -2312,9 +2312,95 @@ h3 {
   color: var(--muted);
   text-transform: none;
 }
-.plan-week .check-item {
+.plan-row {
+  border-bottom: 1px solid var(--line);
+}
+.plan-row-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.plan-row .check-item {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 0;
+}
+.plan-row .check-item input {
+  flex: none;
+}
+.plan-more {
+  flex: none;
+  color: var(--muted);
+}
+.plan-more svg {
+  width: 20px;
+  height: 20px;
+}
+.plan-more[aria-expanded='true'] {
+  color: var(--ink);
+}
+.plan-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 2px 0 12px;
+}
+.plan-row-actions .btn {
+  min-height: 44px;
+}
+.plan-row-actions .btn svg {
+  width: 16px;
+  height: 16px;
+}
+.alt-form {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 0;
+}
+.alt-done {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 10px;
+  font-size: 0.92rem;
+}
+.alt-done svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+}
+.alt-done span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.alt-done b {
+  display: block;
+}
+.plan-changes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.plan-changes li {
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
+}
+.plan-changes p {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.plan-changes li b,
+.plan-changes li small {
+  display: block;
+}
+.plan-changes small {
+  color: var(--muted);
+}
+.plan-changes {
+  margin-bottom: 14px;
 }
 .toast {
   position: fixed;
@@ -2956,13 +3042,13 @@ fieldset.reg legend {
   font-weight: 700;
   color: var(--muted);
 }
-.check-item.today .when {
+.plan-row.today .when {
   color: var(--ink);
 }
-.check-item.today {
+.plan-row.today {
   font-weight: 650;
 }
-.check-item.flash {
+.plan-row.flash {
   animation: flash 2.4s var(--ease);
   border-radius: 8px;
 }

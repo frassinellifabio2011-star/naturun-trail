@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useCol, useGroup, useWhere } from '../data/store'
 import type { Assigned, Attendance, Entry, Race, Session } from '../data/types'
 import { today } from '../lib/dates'
-import { sessionsOf } from '../lib/plans'
+import { altLabel, sessionsOf, stateOf } from '../lib/plans'
 import { useSessions } from '../lib/sessions'
 import { useMe } from '../lib/session'
 import { MonthCalendar, type CalEvent } from './MonthCalendar'
@@ -35,9 +35,9 @@ export function MyCalendar({
   for (const a of assigned)
     for (const s of sessionsOf(a))
       if (s.date) {
-        const done = a.done?.includes(s.key)
-        const skip = !done && a.skipped?.includes(s.key)
-        events.push({ id: `a|${a.id}`, date: s.date, label: s.text, sub: `${a.title}${done ? ' · fatta' : skip ? ' · saltata' : ''}`, tone: done ? 'fatta' : 'seduta' })
+        const st = stateOf(a, s.key)
+        const how = st === 'altro' ? ` · hai fatto altro: ${altLabel(a.alt![s.key].kind)}` : st ? ` · ${st}` : ''
+        events.push({ id: `a|${a.id}`, date: s.date, label: s.text, sub: `${a.title}${how}`, tone: st === 'fatta' || st === 'altro' ? 'fatta' : 'seduta' })
       }
   for (const s of sessions) {
     if (s.cancelled) continue

@@ -89,7 +89,7 @@ function PlanSheet({ id, onClose, onEdit, onAssign }: { id?: string; onClose: ()
         >
           <UserPlus /> Assegna a un atleta
         </button>
-        <PlanView plan={p} done={NONE} canTick={false} onToggle={() => {}} preview />
+        <PlanView plan={p} done={NONE} canTick={false} preview />
         <div className="board-actions">
           <button className="btn ghost" onClick={() => onEdit(p)}>
             <Pencil /> Modifica

@@ -23,3 +23,4 @@ dist-ssr
 *.sln
 *.sw?
 scripts/node_modules
+.claude/handoff/
